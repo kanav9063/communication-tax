@@ -58,6 +58,8 @@ For each setting and instruction, retain solver–user pairs with at least 80% a
 
 The strict comparison has 2,654 matched rows and the minimization comparison has 2,255. They share controls and sometimes differ in solver and task coverage. The 4,909 rows cannot be treated as independent draws. The generated `models_both_rules.csv` reports each panel separately. For a head-to-head comparison, first restrict `CommShift.csv` to common task, solver and customer combinations. The counts of lower scores across settings are descriptive.
 
+**Checks without a user.** The [SQL and programming counts](tables/solo_checks.csv) use within-trial event labels. The SQL comparison in Appendix A uses the repeat that includes the spelling control. The table also gives totals across all available attempts. The LiveCodeBench calculation averages per-task means because the number of repeats varies.
+
 **Workflow.** For Haiku there were 320 attempts per condition, including 60 mandatory transfers. The rate of short messages pools generated messages delivered to the customer, excluding the fixed greeting. Joint success requires a pass and compliance on every generated reply. The total word count is per conversation. A separate price check accepts the stated total or unit rate before a refill. It cannot establish informed consent.
 
 **Notices.** The main Gemma panel has eight trials per task across two customer models. The separate Gemma customer has two. Count a handoff once per conversation even if the solver makes several requests. The mean reply length averages within each conversation before averaging across conversations. This earlier measure includes the fixed opening and excludes a terminal reply without a customer turn. Avoid comparing it directly to workflow words per conversation.
@@ -89,6 +91,12 @@ These intervals reflect variation across the observed units. They do not adjust 
 **Table 1 resampling.** Appendix A states 10,000 draws. The archived analysis used 30,000 to produce the reported benchmark intervals. This release uses 30,000 for Table 1 and includes the 10,000-draw calculation in `contrasts.csv` under “Appendix A sensitivity”. Point estimates use the same records in both calculations.
 
 **Programming grades.** The paper reports both grading passes. The first used a restrictive code checker. The audit used saved program outputs and corrected order-sensitive targets after dictionary serialization changed key order in `qualifiers`. The release retains original outcomes and the original targets. It reconstructs the audited targets with [two](../experiments/coding32/oracle.py) [implementations](../experiments/coding32/mirror.py) and reports [every changed target](tables/grading_corrections.csv). The number of distinguishable user groups is identical under both graders.
+
+## Checks on the release
+
+Before release, we compared the action measurements for all 26,726 eligible attempts with the archived benchmark records. We also ran the workflow scorer on all 3,840 trials, rescored all 24,640 notice trials, and repeated the remaining-action check on 22,400 copies of final phone states. These checks used the original local records. The public inputs let readers independently recompute the estimates from the resulting measurements.
+
+The test suite compares all the linked table snapshots with a fresh calculation, checks the user partitions, tests the history each participant receives, and verifies that the coding collector and telecom driver require explicit opt-in for provider calls. The activation analysis checks all five control equalities in every case. It also checks that every saved probability agrees with its opening logit and full-vocabulary normalizer.
 
 ## Reproduction boundary
 

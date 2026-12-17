@@ -4,7 +4,7 @@ import argparse
 from importlib.util import find_spec
 from pathlib import Path
 
-from commshift import activation, benchmarks, coding, diagnostics, telecom
+from commshift import activation, benchmarks, coding, diagnostics, solo, telecom
 from commshift.common import ROOT, Estimates, rows, save
 from commshift.integrity import check_inputs
 
@@ -23,6 +23,7 @@ def analyze(out: Path, intervals=False, figures=False, checksums=True):
     est = Estimates(intervals)
     screen = benchmarks.summarize(rows("benchmarks/attempts.csv"), est, out)
     editors = benchmarks.editors(out)
+    checks = solo.summarize(out)
     h = telecom.summarize_workflow(est, out)
     g = telecom.summarize_notices(est, out)
     a = activation.summarize(out)
@@ -43,6 +44,8 @@ Results from the archived observations. Each row in a matched comparison has the
 ## How often did scores fall?
 
 The strict rule scored below both controls in {screen["lower_settings"]} of {screen["settings"]} settings and {screen["lower_pairs"]} of {screen["pairs"]} model–setting pairs. These are directional counts. The two panels together contain {screen["rows"]:,} matched rows, including shared controls.
+
+The reply instruction also affected checks without a responding user. On the shared SQL wave, the number of distinct successful alternatives fell from {checks["sql", "shared", "base"]["alternatives"]} to {checks["sql", "shared", "plain"]["alternatives"]} with minimization. On {checks["mini", "paired", "base"]["tasks"]} standard-input coding tasks, the average number of visible extra test inputs fell from {checks["mini", "paired", "base"]["mean_per_task"]:.2f} to {checks["mini", "paired", "plain"]["mean_per_task"]:.2f}.
 
 ## Who should shorten the reply?
 

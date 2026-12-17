@@ -7,6 +7,7 @@ The [analysis](../reproduce.py) is the shortest route to the paper's results. Th
 | Goal | Entry point | Requirements |
 | --- | --- | --- |
 | Recompute the paper's point estimates | `python3 reproduce.py` | Python standard library |
+| Recompute the probabilities for one Gemma example | `python3 -m commshift.activation --case 33` | Python standard library |
 | Follow a question through eight user profiles | `python3 -m experiments.coding32.demo` | Python standard library |
 | Exercise all authored 24-task references | `python3 -m experiments.coding24.grade` | Python on Linux |
 | Check the two repairs on each scripted phone | `python -m experiments.diagnostics.phone` | Pinned τ² environment |

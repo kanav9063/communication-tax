@@ -31,7 +31,14 @@ python3.12 -m venv .venv
 .venv/bin/python -m unittest discover -s tests -v
 ```
 
-Use `--intervals` or `--figures` separately if desired. To inspect a single example with no dependencies, run `python3 -m experiments.coding32.demo`.
+Use `--intervals` or `--figures` separately if desired. Two examples also run with plain Python.
+
+```bash
+python3 -m commshift.activation --case 33
+python3 -m experiments.coding32.demo
+```
+
+The first shows how the model scores another phone lookup before the first result arrives. The second shows how the questions a programmer asks determine which users it can distinguish.
 
 ## Follow a claim to the evidence
 

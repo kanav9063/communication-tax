@@ -33,6 +33,13 @@ All CSVs have a header and use UTF-8. Read identifiers, bit strings and lists of
 
 The [action extractors](../experiments/screen/measures.py) implement these definitions. The 1,129 blank action values in `attempts.csv` are in the handoff settings. [Coverage](../docs/tables/coverage.csv) records the selection and intersection separately for each panel.
 
+### Checks without a responding user
+
+[solo.csv](benchmarks/solo.csv) preserves trial-local equality of the observed queries and test inputs without distributing SQL or commands. The positive numbers in `events` label distinct alternatives in order of first appearance. A repeated number in a row is the same alternative. `S` identifies a successful test of the submitted SQL query or a supplied programming example. `?` marks a failed SQL query or an input the text check could not resolve. An empty event list means no detected tests. [Extract events](../experiments/screen/solo.py) · [Aggregate](../commshift/solo.py)
+
+- `sql` contains the same 210 Haiku attempts as the full-information setting. `shared` is the 30-task repeat containing all four instructions, including spelling. `other` contributes the other 90 attempts. Exclude failed queries, repeated successes and the submitted query before counting successful alternatives within each trial.
+- `mini` contains 236 DeepSeek attempts on LiveCodeBench standard-input tasks in the mini harness. The paired analysis uses 233 attempts from 36 tasks with both instructions. The three attempts on one unmatched task are retained as `unpaired`. Count distinct literal inputs beyond the examples in the task, average repeats within each task, then average the 36 task means. A visible command cannot establish whether a test ran successfully, and dynamically generated cases can be missed.
+
 ## Telecom
 
 [Condition key](../docs/experiments.md#which-message-does-each-participant-see) · [Prompt text](../experiments/telecom/conditions.json) · [Task map](../experiments/telecom/tasks.json)

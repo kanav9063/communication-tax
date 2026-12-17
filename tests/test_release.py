@@ -1,11 +1,14 @@
 """Checks for the portable data release and its human-readable documentation."""
 
 import csv
+import io
 import json
 import re
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
+from commshift.activation import explain, verify_paths
 from commshift.common import ROOT, rows
 
 
@@ -49,6 +52,23 @@ class ReleaseFiles(unittest.TestCase):
                 self.assertRegex(record["returned"], r"^[01]{8}$")
                 self.assertRegex(record["original"], r"^(?:[01]{3})?$")
                 self.assertEqual(len(record["outputs"]), 8)
+
+    def test_case_readout(self):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            explain(33)
+        for result in ["77.73%", "22.27%", "1.87%", "T130"]:
+            self.assertIn(result, output.getvalue())
+        with self.assertRaisesRegex(ValueError, "Unknown case"):
+            explain(155)
+
+    def test_detect_control_failure_in_a_second_readout(self):
+        grid = [r for r in rows("telecom/activation.csv") if r["case"] == "33"]
+        verify_paths(grid)
+        # The wait score is independent of the saved opening probability check.
+        next(r for r in grid if r["path"] == "every_15")["wait_logit"] = "-1"
+        with self.assertRaisesRegex(ValueError, "Replay control"):
+            verify_paths(grid)
 
     def test_replay_order_and_task_codes(self):
         cases = rows("telecom/cases.csv")

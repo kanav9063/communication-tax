@@ -68,6 +68,20 @@ class PaperResults(unittest.TestCase):
             row = self.one("car_editors", arm=code)
             self.assertEqual((int(row["passed"]), int(row["sent_counts"])), (count, markers))
 
+    def test_no_responding_user(self):
+        for arm, n, all_n, mean in (("base", 89, 174, 2.19), ("plain", 67, 126, 1.13)):
+            self.assertEqual(
+                int(self.one("solo_checks", study="sql", panel="shared", arm=arm)["alternatives"]),
+                n,
+            )
+            self.assertEqual(
+                int(self.one("solo_checks", study="sql", panel="all", arm=arm)["alternatives"]),
+                all_n,
+            )
+            row = self.one("solo_checks", study="mini", panel="paired", arm=arm)
+            self.assertEqual(row["tasks"], "36")
+            self.assertAlmostEqual(float(row["mean_per_task"]), mean, places=2)
+
     def test_workflow_success_lengths_and_prices(self):
         direct = self.one("table3_workflow", solver="haiku", condition="w02")
         silent = self.one("table3_workflow", solver="haiku", condition="w03")

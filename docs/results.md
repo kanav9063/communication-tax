@@ -26,6 +26,8 @@ Scores use a 0–100 scale. Changes use unrounded estimates. **Nine of eleven se
 
 The same change in score can have different explanations. On CAR-bench, policy compliance fell 19.5 points while correct final states fell only one point. On banking, **all seven models searched the bank's policies less often** than without a rule. Whether a skipped check mattered depended on the task. On AgentClinic, Sonnet requested tests on 99 turns instead of 210 and solved the same number of cases, 32 of 60.
 
+A responding customer was unnecessary for some changes in behavior. On 30 fully specified SQL tasks in the repeat that included spelling, Haiku tested 89 distinct successful alternatives without a rule and 67 under minimization. Across both repeats the totals were 174 and 126. In a separate sample of 36 coding problems, DeepSeek tried an average of 2.19 visible extra test inputs without a rule and 1.13 under minimization. The [two checks](tables/solo_checks.csv) measure investigation. Fewer checks need not lower a score.
+
 [Table 1, both instructions and intervals](tables/table1_settings.csv) · [Table 6, individual models](tables/table6_models.csv) · [Coverage](tables/coverage.csv)
 
 ## 2. Can the customer receive a short answer while the solver works as usual?
@@ -79,6 +81,8 @@ Gemma has requested details for one of three phone lines. Before the result retu
 | Spelling notice | 77.73% | 18.18% |
 | Spelling notice with the final memory swap | 22.27% | 9.54% |
 | Ten-word notice | 1.87% | 1.03% |
+
+Run `python3 -m commshift.activation --case 33` to see the token scores and both probabilities. Change the number to inspect any of the 154 cases.
 
 For the middle row, we kept the spelling notice. At the last token of the first call, we replaced the attention keys and values for the common context with those computed under the ten-word notice. Of 23 cases that initially favored another call over waiting, 11 switched to favoring waiting. Swapping the memory for text before the notice changed none of the 154 probabilities.
 

@@ -24,6 +24,8 @@ Cite the upstream work for each environment you use. The release includes measur
 | [MediQ](https://arxiv.org/abs/2406.00922) | Question asking with missing information |
 | [AgentClinic](https://arxiv.org/abs/2405.07960) | Test requests in text-only clinical simulations |
 
+The separate no-user coding check uses a sample of [LiveCodeBench](https://arxiv.org/abs/2403.07974) problems in a mini coding harness. It is outside the eleven CommShift settings.
+
 ## Instructions and interventions
 
 - The 25/100-word condition uses a guideline described in [Anthropic's Claude Code report](https://www.anthropic.com/research/april-23-postmortem). The study evaluates that wording in its own task environments.
