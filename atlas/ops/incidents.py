@@ -418,6 +418,17 @@ def verify_partial_claude(events, model):
 EMPTY_CLAUDE = "provider-empty-content-array/1"
 
 
+def verify_empty(events, model):
+    """Use the simulator's registered endpoint even when the solver is Gemma."""
+    require(
+        len(events) >= 4 and events[-3]["kind"] == "request",
+        "Missing terminal model request",
+    )
+    if model == "gemma" and events[-3]["payload"]["role"] != "simulator":
+        return verify_stop(events, reviewed_empty=True)
+    return verify_empty_claude(events, model)
+
+
 def verify_empty_claude(events, model):
     """The response names an end state but contains no action or text at all."""
     from comtax.plan import STUDY
@@ -657,11 +668,7 @@ def incident(
         elif reviewed_timeout:
             classification = verify_timeout(tx, bill["total"])
         elif reviewed_empty:
-            classification = (
-                verify_stop(tx, reviewed_empty=True)
-                if row["model"] == "gemma"
-                else verify_empty_claude(tx, row["model"])
-            )
+            classification = verify_empty(tx, row["model"])
         elif reviewed_partial:
             classification = (
                 verify_partial_gemma(tx)

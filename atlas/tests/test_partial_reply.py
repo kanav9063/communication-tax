@@ -121,7 +121,7 @@ class PartialOutputTests(TestCase):
 
     def test_empty_simulator_tool_use_is_not_an_action(self):
         from comtax.plan import STUDY
-        from ops.incidents import EMPTY_CLAUDE, verify_empty_claude
+        from ops.incidents import EMPTY_CLAUDE, verify_empty
 
         tx = terminal()
         req, resp, err = [e["payload"] for e in tx[-3:]]
@@ -143,7 +143,18 @@ class PartialOutputTests(TestCase):
             ),
         )
         err["message"] = "Empty response"
-        self.assertEqual(verify_empty_claude(tx, "haiku"), EMPTY_CLAUDE)
+        for solver in ("haiku", "gemma"):
+            self.assertEqual(verify_empty(tx, solver), EMPTY_CLAUDE)
+        # The simulator validation cannot be borrowed by a solver or by a
+        # record whose failure belongs to another actor.
+        for role in ("solver", "communicator"):
+            bad = deepcopy(tx)
+            bad[-1]["payload"]["phase"] = role
+            with self.assertRaises(ValueError):
+                verify_empty(bad, "gemma")
+            bad[-2]["payload"]["role"] = bad[-3]["payload"]["role"] = role
+            with self.assertRaises(ValueError):
+                verify_empty(bad, "gemma")
         for key, value in (
             ("model", "wrong"),
             ("content", [{"type": "text", "text": "omitted"}]),
@@ -153,4 +164,6 @@ class PartialOutputTests(TestCase):
             bad = deepcopy(tx)
             bad[-2]["payload"]["raw"][key] = value
             with self.assertRaises(ValueError):
-                verify_empty_claude(bad, "haiku")
+                verify_empty(bad, "haiku")
+            with self.assertRaises(ValueError):
+                verify_empty(bad, "gemma")
