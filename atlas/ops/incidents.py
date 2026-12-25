@@ -338,7 +338,56 @@ def verify_partial_claude(events, model):
     return PARTIAL_OUTPUT
 
 
-def incident(folder, *, reviewed_simulator_refusal=False, reviewed_partial=False):
+EMPTY_CLAUDE = "provider-empty-content-array/1"
+
+
+def verify_empty_claude(events, model):
+    """The response names an end state but contains no action or text at all."""
+    from comtax.plan import STUDY
+    from comtax.vertex import parse
+
+    require(
+        len(events) >= 4 and [v["kind"] for v in events[-3:]] == ["request", "response", "failure"],
+        "Unexpected terminal events",
+    )
+    req, res, err = [v["payload"] for v in events[-3:]]
+    role = req["role"]
+    expected = STUDY["simulator"]["endpoint"] if role == "simulator" else MODELS[model]["endpoint"]
+    raw = res["raw"]
+    require(
+        req["call"] == res["call"] == err["call"]
+        and role == res["role"] == err["phase"]
+        and role in ("solver", "simulator", "communicator")
+        and req["body"]["provider"] == "claude"
+        and expected == req["model"] == res["model"] == raw["model"]
+        and raw["content"] == []
+        and raw.get("stop_details") is None
+        and res["stop"] in ("tool_use", "end_turn")
+        and err["code"] == "Incomplete"
+        and err["message"] == "Empty response"
+        and err.get("http") is None
+        and err["retryable"] is False,
+        "Failed to confirm a genuinely empty model response",
+    )
+    replay, _ = parse(raw, expected, role, 0)
+    limit = req["body"]["payload"]["max_tokens"]
+    require(
+        type(limit) is int
+        and 0 < res["usage"]["output"] < limit
+        and res["usage"]["input"] > 0
+        and all(
+            res[k] == getattr(replay, k) for k in ("usage", "stop", "text", "tools", "reasoning")
+        )
+        and not res["tools"]
+        and not res["text"],
+        "Unverified raw output or cost",
+    )
+    return EMPTY_CLAUDE
+
+
+def incident(
+    folder, *, reviewed_simulator_refusal=False, reviewed_partial=False, reviewed_empty=False
+):
     """Compare original and restored evidence even when the worker exited nonzero."""
     folder = Path(folder)
     receipt = check_job(folder, "study")
@@ -378,8 +427,13 @@ def incident(folder, *, reviewed_simulator_refusal=False, reviewed_partial=False
             and not bill["total"].get("missing_response"),
             "Incomplete usage",
         )
-        require(not (reviewed_simulator_refusal and reviewed_partial), "Ambiguous review")
-        if reviewed_partial:
+        require(
+            sum((reviewed_simulator_refusal, reviewed_partial, reviewed_empty)) <= 1,
+            "Ambiguous review",
+        )
+        if reviewed_empty:
+            classification = verify_empty_claude(tx, row["model"])
+        elif reviewed_partial:
             classification = (
                 verify_partial_gemma(tx)
                 if row["model"] == "gemma"

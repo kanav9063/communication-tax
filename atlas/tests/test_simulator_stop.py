@@ -82,5 +82,8 @@ class SimulatorStopTest(unittest.TestCase):
             d["operator_holds"] = {run: digest(proof)}
             self.assertEqual(remaining(root, rows, d), rows[1:])
             f.assert_called_once_with(
-                root / "runs" / run, reviewed_simulator_refusal=True, reviewed_partial=False
+                root / "runs" / run,
+                reviewed_simulator_refusal=True,
+                reviewed_partial=False,
+                reviewed_empty=False,
             )

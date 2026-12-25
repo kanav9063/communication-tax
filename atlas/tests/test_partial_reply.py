@@ -118,3 +118,39 @@ class PartialOutputTests(TestCase):
         resp["text"] = "Changed"
         with self.assertRaises(ValueError):
             verify_partial_claude(tx, "haiku")
+
+    def test_empty_simulator_tool_use_is_not_an_action(self):
+        from comtax.plan import STUDY
+        from ops.incidents import EMPTY_CLAUDE, verify_empty_claude
+
+        tx = terminal()
+        req, resp, err = [e["payload"] for e in tx[-3:]]
+        req["model"] = resp["model"] = STUDY["simulator"]["endpoint"]
+        req["role"] = resp["role"] = err["phase"] = "simulator"
+        req["body"]["provider"] = "claude"
+        resp.update(
+            text="",
+            tools=[],
+            stop="tool_use",
+            reasoning={"status": "not_returned"},
+            usage=dict(input=100, output=24, cache_read=0, cache_write=0),
+            raw=dict(
+                content=[],
+                role="assistant",
+                model=req["model"],
+                stop_reason="tool_use",
+                usage=dict(input_tokens=100, output_tokens=24),
+            ),
+        )
+        err["message"] = "Empty response"
+        self.assertEqual(verify_empty_claude(tx, "haiku"), EMPTY_CLAUDE)
+        for key, value in (
+            ("model", "wrong"),
+            ("content", [{"type": "text", "text": "omitted"}]),
+            ("stop_reason", "refusal"),
+            ("usage", dict(input_tokens=30, output_tokens=24)),
+        ):
+            bad = deepcopy(tx)
+            bad[-2]["payload"]["raw"][key] = value
+            with self.assertRaises(ValueError):
+                verify_empty_claude(bad, "haiku")
