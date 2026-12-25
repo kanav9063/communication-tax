@@ -87,6 +87,9 @@ def queues(root, worker, known):
             problems.append(["missing-process", b.name])
         d = load(b / "decision.json")
         require(d["worker"] == worker, "Cross-worker batch")
+        # The decision authorizes a maximum. A resumed batch can use fewer workers.
+        slots = load(b / "evidence.json")["capacity"]["parallel"]
+        require(type(slots) is int and 1 <= slots <= d["limits"]["jobs"], "Invalid launch capacity")
         jobs = load(path)
         waiting = 0
         for j in jobs:
@@ -103,7 +106,7 @@ def queues(root, worker, known):
             problems.append(["stderr", b.name])
         batches[b.name] = dict(
             alive=alive,
-            slots=d["limits"]["jobs"],
+            slots=slots,
             planned=len(jobs),
             waiting=waiting,
             finished=sum(1 for _ in (b / "status").glob("*.json")),

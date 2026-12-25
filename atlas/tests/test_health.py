@@ -95,3 +95,22 @@ class Health(unittest.TestCase):
         self.assertEqual(unattended(self.root, known, {self.run}, {missing: ("new", True)}), [])
         self.assertEqual(unattended(self.root, known, known, {}), [])
         self.assertTrue(unattended(self.root, known, {self.run}, {missing: ("new", False)}))
+
+    def test_restart_counts_launched_slots_and_checks_authorized_ceiling(self):
+        from ops.health import queues
+
+        batch = self.root / "batches" / "resume"
+        batch.mkdir(parents=True)
+        record = [{"run": self.run, "metadata": {"worker": 2}}]
+        (batch / "order.json").write_text(json.dumps(record))
+        (batch / "decision.json").write_text(json.dumps({"worker": 2, "limits": {"jobs": 2}}))
+        for count in (1, 2, True, 0, 3, 1.5):
+            (batch / "evidence.json").write_text(json.dumps({"capacity": {"parallel": count}}))
+            with self.subTest(count=count), patch("ops.health.is_running", return_value=True):
+                if type(count) is int and count in (1, 2):
+                    _, batches, problems = queues(self.root, 2, {self.run})
+                    self.assertEqual(batches["resume"]["slots"], count)
+                    self.assertFalse(problems)
+                else:
+                    with self.assertRaisesRegex(ValueError, "Invalid launch capacity"):
+                        queues(self.root, 2, {self.run})
