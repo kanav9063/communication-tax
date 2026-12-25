@@ -153,3 +153,15 @@ Each configuration is JSON matching `comtax.checkout.Config`. Provide only the o
 4. An empty submission earns zero. An unappliable nonempty diff from the same image, missing dependencies, an incomplete report, disagreement or timeout requires investigation. Retain diagnostics and keep that attempt out of the task-success denominator until resolved.
 
 Keep all control failures in the coverage report. For example, a case with a target already passing can fail this conservative check even if the upstream benchmark accepts it. A failed check leaves that problem unresolved. Do not replace it with a different issue after scoring.
+
+### Verify what the agent can run
+
+A successful reference patch only checks the evaluator. The solver uses a non-login shell, which can resolve a different Python interpreter. Compare both environments on the exact prepared image.
+
+- [Align a dependency pin](../align_verified.py) only for a Verified setup commit with the registered base as its sole parent and the one supported setuptools change. Require the new checkout to match the registered Git tree exactly. A second edit or another kind of mismatch stops preparation.
+- [Prepare the shell](../prepare_testbed.py) on a separate local image. Check that Python and the repository's test runner in the agent shell match the activated environment. SymPy uses its own `bin/test`. Other supported images use pytest. Require a new checkout to match the same base and tree. Record the new content ID and retain both originals.
+- Rerun the unchanged and reference controls against this exact image. Keep the original and derived images distinguishable in the provenance record.
+- [Run a single offline trial](../ops/repo_pilot.py) with a real isolated checkout, a scripted sequence of tool calls and the native grader. For Astropy, `--test-loop` writes a disposable test outside the checkout. The test must fail, a README-only edit must make the same test pass, and the final submitted diff must fail the benchmark. Verify the command summaries and the ordering of the developer dialogue, edit and rerun on the restored journal.
+- The controller receives only a validated job and an isolated environment. Only the relay accesses the provider. A fresh container grades the submitted diff. Exercise the complete paid pilot separately with the authorized mode. Neither pilot nor fixture contributes a study score.
+
+The saved task selection and original prompts never change during these checks. A failure to qualify is an environment coverage gap. Log the image and reason, and retain the issue in the assignment inventory.

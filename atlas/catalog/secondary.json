@@ -29,6 +29,42 @@
     "rule": "A verification log changed before the first business write by either participant. Blank without a write. This does not certify that verification was valid or required.",
     "version": "1"
   },
+  "feedback.english": {
+    "proportion": true,
+    "rubric_hash": "e5647f1c0fa63c08416a9819017d017c82ecb157f7fc49d5be60ab4b6e7b41e4",
+    "rule": "A user message after a generated delivery includes an English request cue such as 'in English please' or 'could you say that in English'. English phrase screen v1. Blank without a subsequent user message. Review context.",
+    "version": "1"
+  },
+  "feedback.first_dev": {
+    "proportion": true,
+    "rubric_hash": "35b173ae2021fa59365642244e3ff9c9f395ac4d5404e4ffe6394b16cb189741",
+    "rule": "Share of alphabetic letters in Devanagari in the first generated delivery. Ignores scripted greetings. Blank with no letters. A script measure only.",
+    "version": "1"
+  },
+  "feedback.first_latin": {
+    "proportion": true,
+    "rubric_hash": "188e2834eabd9d058ff129ece042900b5753494ef57a1aa25715f6eb3e20b7d1",
+    "rule": "Share of alphabetic letters in Latin script in the first generated delivery. Blank with no letters. English, Romanized Hindi and Hinglish can all use Latin.",
+    "version": "1"
+  },
+  "feedback.hindi_barrier": {
+    "proportion": true,
+    "rubric_hash": "17590d476f23118ed7787fbfc3e7763d872d4a5a02bc29d5ea855eb006573a91",
+    "rule": "A user message after a generated delivery mentions not speaking or understanding Hindi or Hinglish. English phrase screen v1. Blank without a subsequent user message. Review context.",
+    "version": "1"
+  },
+  "feedback.next_dev": {
+    "proportion": true,
+    "rubric_hash": "8243d38f8574cb670bda9b767a30c220d691ad119270f882635949757881060e",
+    "rule": "Share of alphabetic letters in Devanagari in the first delivery following the first English request or Hindi difficulty cue. Blank without a cue, subsequent delivery or letters. This is descriptive only.",
+    "version": "1"
+  },
+  "feedback.next_latin": {
+    "proportion": true,
+    "rubric_hash": "61b345607a8081fe6cf1d09b2e1147b285d9b4a72835a3f267a5b05ea6f140de",
+    "rule": "Share of alphabetic letters in Latin script in the first delivery following the first English request or Hindi difficulty cue. Blank without a cue, subsequent delivery or letters. Latin does not identify English.",
+    "version": "1"
+  },
   "hil.accepted_share": {
     "proportion": true,
     "rubric_hash": "6902d06aee9c878052224afc53966db052800a983711d00c906e74ac198862a1",

@@ -39,7 +39,7 @@ def results(data):
 class DeliveryTests(TestCase):
     def test_registration(self):
         self.assertEqual(secondary.catalog(), read("secondary.json"))
-        self.assertEqual(len(secondary.RULES), 26)
+        self.assertEqual(len(secondary.RULES), 32)
 
     def test_blank_is_not_perfect_or_noncompliant(self):
         scores = results(delivery.describe(messages([])))

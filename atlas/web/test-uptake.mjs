@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {criterion,observed,coverage,contrast,targetOf,signal} from './uptake.js';
+import {criterion,observed,coverage,contrast,targetOf,signal,triplet,contextSignals} from './uptake.js';
 
 const current={status:'complete',messages:2,words:19,shortReplies:1,within:0,outcome:1,diagnostics:{'guideline.episode':1,'guideline.message':1}};
 const silent={...current,messages:0,words:0,shortReplies:0,within:null};
@@ -54,3 +54,25 @@ assert.equal(contrast(left,right,'review').joint,null);
 assert.equal(contrast(left,right,'review').goal,null);
 assert.equal(contrast(left,new Map(),'ten').words,null);
 console.log('PASS · matched task, delivery, whole-conversation and joint denominators.');
+
+const trio=triplet([
+  new Map([['a',current],['b',current],['c',caps],['d',retry]]),
+  new Map([['a',caps],['b',silent],['d',failed],['e',current]]),
+  new Map([['a',retry],['b',current],['c',caps],['d',current]])
+],'ten');
+assert.deepEqual([trio.complete,trio.spoke,trio.graded,trio.measured,trio.joint],[2,1,2,1,1]);
+assert.deepEqual(trio.routes.map(r=>r.task),[2,1,2]);
+assert.deepEqual(trio.routes.map(r=>r.goal),[0,1,1]);
+assert.deepEqual(trio.routes.map(r=>r.both),[0,0,1]);
+assert.deepEqual(trio.routes.map(r=>r.words),[9.5,6.5,6.5]);
+assert.throws(()=>triplet([left,right],'ten'));
+const none=triplet([left,right,new Map()],'ten');
+assert.equal(none.routes[2].both,null);
+const fc=new Map([
+  ['a',{status:'complete',diagnostics:{'feedback.english':1,'feedback.hindi_barrier':1,'feedback.first_dev':1,'feedback.next_dev':0}}],
+  ['b',{status:'complete',diagnostics:{'feedback.english':0,'feedback.hindi_barrier':0,'feedback.first_dev':0.5}}],
+  ['c',failed],['d',noGrade]
+]);
+assert.deepEqual(contextSignals(fc,'dev'),{first:0.75,firstN:2,after:0,afterN:1,
+  followUps:2,cues:1,english:1,barrier:1});
+console.log('PASS · common tasks, zero replies, missing records and overlapping customer cues.');

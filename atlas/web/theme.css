@@ -501,3 +501,19 @@ body:has(#detail[open]){overflow:hidden}
  .goal-highlight{align-items:start;flex-direction:column;padding:16px;gap:12px}
  :is(.goal-grid,.goal-direct,.goal-checks) th,:is(.goal-grid,.goal-direct,.goal-checks) td{padding:10px}
 }
+
+/* Always align routes inside one chart across identical task and repeat keys. */
+.outcome-layout{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1px;background:var(--line)}
+.outcome-band{background:#fff;padding:18px 22px}
+.outcome-caption,.outcome-measure{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.outcome-caption{margin-bottom:15px;font-size:.94rem}
+.outcome-caption span{font-size:.78rem;color:var(--muted);text-align:right}
+.outcome-measure{min-height:32px;font-size:.84rem}
+.outcome-measure .text-link{width:5.25rem}
+.outcome-measure b{min-width:4.2rem;text-align:right;white-space:nowrap}
+.outcome-track{display:flex;flex:1;border-radius:3px;background:#eff3f5;height:10px;overflow:hidden}
+.outcome-track span{background:#546b7b}
+.outcome-measure:nth-child(3) .outcome-track span{background:var(--orange)}
+.outcome-measure:nth-child(4) .outcome-track span{background:var(--teal)}
+@media(min-width:1020px){.outcome-layout{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.outcome-band{padding:15px}.outcome-measure{gap:10px}.outcome-caption{gap:8px}}

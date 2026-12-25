@@ -99,3 +99,41 @@ export function contrast(baseline,arm,mode){
     changedToFail:goal.filter(([l,r])=>criterion(l,mode)===1&&criterion(r,mode)===0).length
   };
 }
+
+/** Display the three routes on one common set, without selecting by adherence
+ * or by successful outcome. The length denominator needs replies in all three.
+ */
+export function triplet(recordSets,mode){
+  if(recordSets.length!==3)throw Error('Three routes required');
+  const keys=[...recordSets[0].keys()].filter(k=>
+    recordSets.every(set=>set.get(k)?.status==='complete')
+  );
+  const spoke=keys.filter(k=>recordSets.every(set=>set.get(k).messages>0));
+  const graded=keys.filter(k=>recordSets.every(set=>Number.isFinite(set.get(k).outcome)));
+  const measured=keys.filter(k=>recordSets.every(set=>Number.isFinite(criterion(set.get(k),mode))));
+  const joint=measured.filter(k=>recordSets.every(set=>Number.isFinite(set.get(k).outcome)));
+  const rate=(set,group,f)=>group.length?group.reduce((s,k)=>s+f(set.get(k)),0):null;
+  return {complete:keys.length,spoke:spoke.length,graded:graded.length,measured:measured.length,joint:joint.length,
+    routes:recordSets.map(set=>({
+      words:mean(spoke,k=>set.get(k).words/set.get(k).messages),
+      task:rate(set,graded,row=>row.outcome),
+      goal:rate(set,measured,row=>criterion(row,mode)),
+      both:rate(set,joint,row=>criterion(row,mode)*row.outcome),
+    }))
+  };
+}
+
+/** Screen for potential interactions with an English-language participant.
+ * The denominator for a request is trials with an observed user follow-up.
+ */
+export function contextSignals(records,script){
+  const rows=[...records.values()].filter(v=>v.status==='complete');
+  const vals=k=>rows.map(v=>v.diagnostics?.['feedback.'+k]).filter(Number.isFinite);
+  const usable=rows.filter(v=>Number.isFinite(v.diagnostics?.['feedback.english'])&&Number.isFinite(v.diagnostics?.['feedback.hindi_barrier']));
+  const flagged=usable.filter(v=>v.diagnostics['feedback.english']||v.diagnostics['feedback.hindi_barrier']);
+  const first=vals('first_'+script),after=vals('next_'+script);
+  return {first:average(first),firstN:first.length,after:average(after),afterN:after.length,
+    followUps:usable.length,cues:flagged.length,
+    english:usable.filter(v=>v.diagnostics['feedback.english']===1).length,
+    barrier:usable.filter(v=>v.diagnostics['feedback.hindi_barrier']===1).length};
+}

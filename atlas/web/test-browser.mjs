@@ -151,6 +151,14 @@ for(const [width,height] of [[1440,990],[390,844],[1100,830],[744,960],[320,675]
  assert.equal(await page.locator('#goal-evidence .goal-grid').count(),2);
  assert.equal(await page.locator('#goal-evidence .goal-grid').first().locator('tbody tr').count(),5);
  await shot('goals');
+ if(process.argv[6]==='feedback'){
+   assert.equal(await page.locator('.outcome-band').count(),4);
+   await move('goals?s=published&m=haiku&target=hindi','#goal-evidence .outcome-band');
+   await page.locator('#goal-evidence .goal-grid').first().scrollIntoViewIfNeeded();
+   assert.match(await page.locator('#goal-evidence .goal-grid').first().textContent(),/Hindi difficulty/);
+   assert.equal(await page.locator('.outcome-band').count(),2);
+   await shot('feedback');
+ }
  for(const s of ['bank','car','revised','sql','hil','verified','opening','dialogue','pro','published']){
    await move('behavior?s='+s+'&m=haiku','.behavior-controls');
    await page.waitForFunction(id=>document.querySelector('.behavior-controls select[name=s]')?.value===id,s);

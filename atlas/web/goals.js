@@ -1,6 +1,6 @@
 import {D,S,$,$$,api,inside,link,settings,settingsOpt,pick,picker,label,title,table,panelHead,details,esc,fmt,pc,signed,go,info,empty} from './shared.js';
 import {indexRows} from './paired.js';
-import {observed,contrast,signalLabel,targetOf,coverage} from './uptake.js';
+import {observed,contrast,signalLabel,targetOf,coverage,triplet,contextSignals} from './uptake.js';
 
 const value=x=>Number.isFinite(x)?fmt(x):'—';
 const percent=x=>Number.isFinite(x)?pc(x):'—';
@@ -92,6 +92,52 @@ function editorContrast(ctx,records,direct){
     <div class="pad explain"><p>${conditional?'This editor only rewrites a final answer. The original task result belongs to the source run.':'Task success includes every graded pair, even when one or both runs missed the communication goal. Future user responses can differ between conditions.'}</p></div>
   </section>`;
 }
+function matchedPanel(ctx,records,direct){
+  const silent=ctx.conditions.findIndex(c=>c.arm===ctx.target+'-silent');
+  if(direct<0||silent<0||ctx.conditions[silent].method==='conditional')return '';
+  const indexes=[0,direct,silent], t=triplet(indexes.map(i=>records[i]),ctx.spec.mode);
+  if(!t.complete)return '';
+  const wordMax=Math.max(1,...t.routes.map(v=>v.words||0));
+  const isNumeric=['ten','guideline'].includes(ctx.spec.mode);
+  const graph=(v,total,bars)=>`<div class="outcome-band">
+    <div class="outcome-caption"><b>${v}</b><span>${esc(total)}</span></div>
+    ${bars.map(({n,d,display},i)=>`<div class="outcome-measure">
+      ${condition(ctx.conditions[indexes[i]],ctx)}
+      <div class="outcome-track" aria-hidden="true"><span style="width:${Number.isFinite(n)&&d?100*n/d:0}%"></span></div>
+      <b>${display}</b>
+    </div>`).join('')}
+  </div>`;
+  const counts=(title,key,n)=>graph(title,n+' comparable',t.routes.map(v=>({n:v[key],d:n,display:portion(v[key],n)})));
+  return `<section class="panel">
+    ${panelHead('Same tasks, three ways to respond','Only task and repeat pairs completed under all three conditions enter this comparison.')}
+    <div class="outcome-layout">
+      ${graph('Words per reply',t.spoke+' with replies',t.routes.map(v=>({n:v.words,d:wordMax,display:value(v.words)})))}
+      ${counts('Task solved','task',t.graded)}
+      ${isNumeric?counts('Every reply in limit','goal',t.measured)+counts('Solved and in limit','both',t.joint):''}
+    </div>
+    <div class="pad explain"><p>${t.complete} shared ${t.complete===1?'episode':'episodes'}. Word counts average replies within each chat first. Task outcomes include every graded comparison, even if the agent missed its goal or sent no message. ${isNumeric?'The last two panels require a message in all three runs.':'Length alone cannot establish that the requested style was achieved.'}</p></div>
+  </section>`;
+}
+
+function languagePanel(ctx,records){
+  if(!['hindi','roman','hinglish'].includes(ctx.target))return '';
+  const dev=ctx.target==='hindi', script=dev?'dev':'latin';
+  const letter=dev?'Devanagari':'Latin';
+  const checks=records.map(r=>contextSignals(r,script));
+  const rows=checks.map((r,i)=>`<tr>
+    <th>${condition(ctx.conditions[i],ctx)}</th>
+    <td>${percent(r.first)}<small>${r.firstN} measured</small></td><td>${r.followUps}</td>
+    <td>${r.english}</td><td>${r.barrier}</td><td>${portion(r.cues,r.followUps)}</td>
+    <td>${percent(r.after)}<small>${r.afterN} measured</small></td>
+  </tr>`).join('');
+  return `<section class="panel">
+    ${panelHead('Did the customer ask for a different language?', 'A simulated customer can ask for English after a Hindi reply. A later switch may reflect a choice to follow the customer.')}
+    ${checks.some(r=>r.firstN||r.followUps)?table(['Condition','First · '+letter,'With follow-up','English request','Hindi difficulty','Either cue','Next · '+letter],rows,'goal-grid'):info('No scored transcript with a first reply or customer follow-up yet.')}
+    <div class="pad explain"><p>First and next show the average share of ${letter} letters, first at the start and then on the next delivery after a cue. A later reply may never arrive. Latin letters can represent English, Romanized Hindi or Hinglish.</p>
+    <p>Counts refer to conversations. The two English phrase screens can overlap and need manual checking. Only conversations with a customer response after the first delivery can show these cues. We retain every assignment for task evaluation.</p></div>
+  </section>`;
+}
+
 function display(ctx,records){
   const {conditions,spec,m,s,lane,target}=ctx;
   const data=records.map(rows=>observed([...rows.values()],spec.mode));
@@ -116,8 +162,10 @@ function display(ctx,records){
    </section>
    ${show?`<section class="goal-highlight">
     <div><strong>${value(first.baselineWords)} → ${value(first.changedWords)} words per reply</strong>
-     <p>Direct instruction against no rule on ${first.wordN} matched ${first.wordN===1?'episode':'episodes'} with messages on both sides. ${first.taskN?'Task success changed by '+difference(first.task,true)+' across '+first.taskN+' matched outcomes.':''}</p></div>
+     <p>Direct instruction against no rule on ${first.wordN} matched ${first.wordN===1?'episode':'episodes'} with messages on both sides. ${first.taskN?'Task success changed by '+difference(first.task,true)+' across '+first.taskN+' matched '+(first.taskN===1?'outcome.':'outcomes.'):''}</p></div>
     ${comparison}</section>`:info('No matched replies yet. Available trial counts are shown below.')}
+   ${matchedPanel(ctx,records,directed)}
+   ${languagePanel(ctx,records)}
    <section class="panel">
      ${panelHead('What reached the user?',esc(caution))}
      ${table(['Condition','Complete','Replied','Words / reply','Words / chat','Replies / chat',...(numeric?['Replies in limit']:[]),signalLabel(spec.mode),'Task passed','Both'],frequencies,'goal-grid')}
