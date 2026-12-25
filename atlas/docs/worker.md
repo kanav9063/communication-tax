@@ -48,3 +48,9 @@ An approved production mirror has a separate identity and uses the owner-only si
 ### Deliberate pauses
 
 A repeated user-simulator refusal can invalidate a task before any outcome exists. Preserve each attempted journal and its classification. Put the exact untouched IDs under a private per-worker `pauses/*.json` record. The record contains a schema version, the original plan hash, worker number, UTC observation time, the reason `simulator-refusal` and a sorted unique list of run IDs. The admission check rejects a block containing any of them. Paused IDs stay in the original assignment count as a subset of unstarted work. An active or previously started ID listed as paused raises an alert instead. Report how much of each comparison is missing. A paused case is never counted as a failed answer or a successful one.
+
+### A dropped relay during a call
+
+A worker can disappear while its host is waiting for an answer. For a broken pipe near the 2,400-second dialogue worker limit, retain the original failure. A missing response leaves the price of that request unknown. A failure at that time provides no evidence of a task outcome or of the exact cause of the disconnect.
+
+The optional [relay check](../ops/relay_stop.py) requires a matching failure in both ledgers, one unanswered solver request, no retries and no scores. Ordinary workers still stop on this incident. An operator must verify and record its digest before releasing untouched work. Never substitute a second request for the missing response. The offline recovery of an already complete, grade-bearing ledger is a separate procedure.

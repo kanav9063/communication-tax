@@ -14,6 +14,7 @@ from ops.clarification_stop import UNKNOWN_BLOCKER, verify_clarification_stop
 from ops.lineage import expense, targets
 from ops.missing_action import MISSING_ACTION, verify_missing_action
 from ops.packets import check_job
+from ops.relay_stop import RELAY_STOP, verify_relay_stop
 from ops.workspace_stop import (
     EARLY_DISPATCH_END,
     SEAL_FAILED,
@@ -464,7 +465,7 @@ def verify_empty_claude(events, model):
 READ_TIMEOUT = "provider-read-timeout/1"
 RATE_LIMIT = "provider-rate-limited/1"
 SERVICE_UNAVAILABLE = "provider-unavailable-503/1"
-UNPRICED = (READ_TIMEOUT, RATE_LIMIT, SERVICE_UNAVAILABLE)
+UNPRICED = (READ_TIMEOUT, RATE_LIMIT, SERVICE_UNAVAILABLE, RELAY_STOP)
 
 
 def verify_timeout(events, total):
@@ -538,6 +539,8 @@ def reviewed(folder, frozen):
         return incident(folder, reviewed_unavailable=True)
     if label == RATE_LIMIT:
         return incident(folder, reviewed_rate_limit=True)
+    if label == RELAY_STOP:
+        return incident(folder, reviewed_relay=True)
     if label == READ_TIMEOUT:
         return incident(folder, reviewed_timeout=True)
     return incident(
@@ -556,6 +559,7 @@ def incident(
     reviewed_partial=False,
     reviewed_empty=False,
     reviewed_timeout=False,
+    reviewed_relay=False,
     reviewed_rate_limit=False,
     reviewed_unavailable=False,
     reviewed_clarification=False,
@@ -570,7 +574,7 @@ def incident(
     row = by_id(folder.name)
     require(
         row["model"] in CHECKS
-        and receipt.get("worker_error") == "RuntimeError"
+        and receipt.get("worker_error") == ("BrokenPipeError" if reviewed_relay else "RuntimeError")
         and not receipt.get("grading_error"),
         "Unexpected worker error",
     )
@@ -601,6 +605,7 @@ def incident(
             bill == receipt["cost"]
             and (
                 reviewed_timeout
+                or reviewed_relay
                 or reviewed_unavailable
                 or reviewed_rate_limit
                 or (
@@ -618,6 +623,7 @@ def incident(
                     reviewed_partial,
                     reviewed_empty,
                     reviewed_timeout,
+                    reviewed_relay,
                     reviewed_unavailable,
                     reviewed_rate_limit,
                     reviewed_clarification,
@@ -646,6 +652,8 @@ def incident(
             classification = verify_unavailable(tx, bill["total"])
         elif reviewed_rate_limit:
             classification = verify_rate_limit(tx, bill["total"])
+        elif reviewed_relay:
+            classification = verify_relay_stop(tx, row, receipt)
         elif reviewed_timeout:
             classification = verify_timeout(tx, bill["total"])
         elif reviewed_empty:
