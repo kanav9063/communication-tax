@@ -463,7 +463,8 @@ def verify_empty_claude(events, model):
 
 READ_TIMEOUT = "provider-read-timeout/1"
 RATE_LIMIT = "provider-rate-limited/1"
-UNPRICED = (READ_TIMEOUT, RATE_LIMIT)
+SERVICE_UNAVAILABLE = "provider-unavailable-503/1"
+UNPRICED = (READ_TIMEOUT, RATE_LIMIT, SERVICE_UNAVAILABLE)
 
 
 def verify_timeout(events, total):
@@ -472,6 +473,10 @@ def verify_timeout(events, total):
 
 def verify_rate_limit(events, total):
     return _verify_gap(events, total, RATE_LIMIT)
+
+
+def verify_unavailable(events, total):
+    return _verify_gap(events, total, SERVICE_UNAVAILABLE)
 
 
 def _verify_gap(events, total, kind):
@@ -487,6 +492,7 @@ def _verify_gap(events, total, kind):
     message, http = {
         READ_TIMEOUT: ("Vertex request failed (ReadTimeout)", None),
         RATE_LIMIT: ("Vertex returned HTTP 429", 429),
+        SERVICE_UNAVAILABLE: ("Vertex returned HTTP 503", 503),
     }[kind]
     request, failure = (x["payload"] for x in events[-2:])
     asked = [x["payload"]["call"] for x in events if x["kind"] == "request"]
@@ -528,6 +534,8 @@ def reviewed(folder, frozen):
         return incident(folder, reviewed_early_end=True)
     if label == UNFINISHED_COMMAND:
         return incident(folder, reviewed_workspace=True)
+    if label == SERVICE_UNAVAILABLE:
+        return incident(folder, reviewed_unavailable=True)
     if label == RATE_LIMIT:
         return incident(folder, reviewed_rate_limit=True)
     if label == READ_TIMEOUT:
@@ -549,6 +557,7 @@ def incident(
     reviewed_empty=False,
     reviewed_timeout=False,
     reviewed_rate_limit=False,
+    reviewed_unavailable=False,
     reviewed_clarification=False,
     reviewed_workspace=False,
     reviewed_seal=False,
@@ -592,6 +601,7 @@ def incident(
             bill == receipt["cost"]
             and (
                 reviewed_timeout
+                or reviewed_unavailable
                 or reviewed_rate_limit
                 or (
                     not bill["total"].get("unknown_cost")
@@ -608,6 +618,7 @@ def incident(
                     reviewed_partial,
                     reviewed_empty,
                     reviewed_timeout,
+                    reviewed_unavailable,
                     reviewed_rate_limit,
                     reviewed_clarification,
                     reviewed_workspace,
@@ -631,6 +642,8 @@ def incident(
             classification = verify_seal_stop(tx, row)
         elif reviewed_workspace:
             classification = verify_workspace_stop(tx, row)
+        elif reviewed_unavailable:
+            classification = verify_unavailable(tx, bill["total"])
         elif reviewed_rate_limit:
             classification = verify_rate_limit(tx, bill["total"])
         elif reviewed_timeout:

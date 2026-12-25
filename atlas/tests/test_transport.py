@@ -7,7 +7,14 @@ from unittest import TestCase
 
 from comtax.ledger import digest
 from ops.health import classify
-from ops.incidents import RATE_LIMIT, READ_TIMEOUT, verify_rate_limit, verify_timeout
+from ops.incidents import (
+    RATE_LIMIT,
+    READ_TIMEOUT,
+    SERVICE_UNAVAILABLE,
+    verify_rate_limit,
+    verify_timeout,
+    verify_unavailable,
+)
 
 
 class TransportTest(TestCase):
@@ -75,6 +82,27 @@ class TransportTest(TestCase):
             dict(retryable=False),
         ]:
             self.assertRaises(ValueError, verify_rate_limit, rejected(**mutation), self.total)
+
+    def test_503_must_be_distinct_from_timeout_or_429(self):
+        e = self.events[-1]["payload"] | dict(message="Vertex returned HTTP 503", http=503)
+
+        def cut(**override):
+            return self.events[:-1] + [dict(kind="failure", payload=e | override)]
+
+        self.assertEqual(verify_unavailable(cut(), self.total), SERVICE_UNAVAILABLE)
+        self.assertRaises(ValueError, verify_timeout, cut(), self.total)
+        self.assertRaises(ValueError, verify_rate_limit, cut(), self.total)
+        for change in [
+            dict(http=429),
+            dict(message="Vertex returned HTTP 429"),
+            dict(call="first"),
+            dict(phase="simulator"),
+            dict(retryable=False),
+        ]:
+            self.assertRaises(ValueError, verify_unavailable, cut(**change), self.total)
+        self.assertRaises(
+            ValueError, verify_unavailable, cut(), self.total | dict(missing_response=0)
+        )
 
     def test_only_an_exact_marker_accepts_an_unpriced_failure(self):
         with TemporaryDirectory() as tmp:

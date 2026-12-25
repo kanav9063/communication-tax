@@ -147,6 +147,7 @@ def remaining(root, rows, decision):
             SEAL_FAILED,
             SEAL_INTERRUPTED,
             SEAL_LIMIT,
+            SERVICE_UNAVAILABLE,
             SIMULATOR_FRAGMENT,
             SIMULATOR_REFUSAL,
             UNFINISHED_COMMAND,
@@ -165,6 +166,7 @@ def remaining(root, rows, decision):
             or frozen.get("classification")
             in (
                 MISSING_ACTION,
+                SERVICE_UNAVAILABLE,
                 RATE_LIMIT,
                 READ_TIMEOUT,
                 UNFINISHED_COMMAND,
