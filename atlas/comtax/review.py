@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from .audit import inspect
+from .drift import BatchChecks
 from .ledger import digest
 from .plan import by_id, require
 
@@ -150,13 +151,14 @@ def census(log, expected, lane="study", *, minimum=1):
     rejected = set()
     quarantine = set()
     successes = 0
+    monitor = BatchChecks()
     for aid, src, run, n in log.attempts():
         if src != lane:
             continue
         if run not in wanted:
             extra.add(run)
             continue
-        record = inspect(log, aid)
+        record = inspect(log, aid, monitor=monitor)
         status = record["status"]
         attempts[status] += 1
         flagged.update(record.get("flags", []))
@@ -210,17 +212,23 @@ def census(log, expected, lane="study", *, minimum=1):
             ):
                 queue[aid].add(flag)
             else:
-                sample[("flag", flag, v["setting"], v["model"])].append(aid)
+                # The joint review must recover exactly the same samples as the union of released waves.
+                sample[("flag", flag, v["setting"], v["model"], v["wave"])].append(aid)
         if v["arm"].startswith("hinglish"):
             sample[("bilingual", v["cell"], v["repeat"])].append(aid)
     for k, aids in sample.items():
         take = min(len(aids), max(minimum, math.ceil(0.02 * len(aids))))
         for aid in sorted(aids, key=lambda a: digest(["qa-v1", a]))[:take]:
             queue[aid].add(k[0] if k[0] in ("bilingual", "flag") else "sample")
+    consistency = monitor.report()
+    for item in consistency["differences"]:
+        for v in item["values"].values():
+            queue[v["example"]].add("drift_" + item["field"])
     pending = sorted(set(queue) - reviewed)
     return dict(
         lane=lane,
         expected=len(wanted),
+        consistency=consistency,
         status=dict(tracked),
         attempts=dict(attempts),
         unplanned=sorted(extra),
@@ -233,6 +241,7 @@ def census(log, expected, lane="study", *, minimum=1):
         queue={k: sorted(queue[k]) for k in sorted(queue)},
         review_complete=(
             not extra
+            and consistency["consistent"]
             and not pending
             and not quarantine
             and not rejected

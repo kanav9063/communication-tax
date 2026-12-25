@@ -37,6 +37,7 @@ export async function trace(lane,id){
     <dt>Flags</dt><dd>${esc(r.flags.join(', ')||'None')}</dd><dt>Provider usage</dt><dd>${esc(Object.entries(r.usage).map(([k,v])=>k+' '+count(v)).join(' · '))}</dd>
     <dt>Reasoning fields</dt><dd>${esc(Object.entries(r.reasoning).map(([k,v])=>k+' '+count(v)).join(' · ')||'Unknown')}</dd>
     <dt>Sealed hash</dt><dd class="mono break">${r.head}</dd></dl>
+    ${r.origin?details('Recorded environment',`<dl class="defs">${Object.entries({worker:'Worker',revision:'Source revision',runtime:'Code and data',task:'Problem',image:'Image',customer:'Customer prompt',versions:'Service versions'}).map(([key,name])=>`<dt>${name}</dt><dd class="mono break">${r.origin[key]?esc(key==='worker'?'VM'+r.origin[key]:r.origin[key]):'Unavailable'}</dd>`).join('')}</dl><p class="minor">Service versions are hashed across roles with a returned version. An editor or judge can change that set. The local journal retains the individual values.</p>`):''}
     ${control('Download private summary','trace-json')}
     ${r.scores.length?table(['Rubric','Version','Value'],r.scores.map(x=>`<tr><td>${esc(x.metric)}</td><td>${esc(x.version)}</td><td>${x.value??'N/A'}</td></tr>`).join(''),'data-list'):''}
     <p class="minor">Only selected events are mirrored. Original request bodies, unabridged traces, tool results and any returned reasoning remain on the worker.</p>

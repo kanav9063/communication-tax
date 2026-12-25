@@ -71,6 +71,8 @@ def assignments(rows, machines):
 
 
 def map_workers(where):
+    from .customer import export_fields
+
     metrics = verify()
     resources = P["resources"]
     require({m["worker"] for m in resources} == {2, 3, 4, 5}, "Worker list changed")
@@ -81,7 +83,9 @@ def map_workers(where):
     where = Path(where)
     where.mkdir(mode=0o700, parents=True, exist_ok=False)
     with (where / "work.csv").open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["order", "worker", "plan"] + list(rows[0]))
+        w = csv.DictWriter(
+            f, fieldnames=["order", "worker", "plan"] + list(rows[0]) + list(export_fields(rows[0]))
+        )
         w.writeheader()
         for order, row in enumerate(rows):
             wid = placed[
@@ -99,7 +103,9 @@ def map_workers(where):
                 row["method"] == "solver"
             )
             stats[wid]["repeat" + str(row["repeat"])] += 1
-            w.writerow(dict(row, order=order, worker=wid, plan=metrics["plan"]))
+            w.writerow(
+                dict(row, order=order, worker=wid, plan=metrics["plan"], **export_fields(row))
+            )
     metrics["map_hash"] = digest(owners)
     metrics["blocks"] = len(placed)
     metrics["placement"] = [

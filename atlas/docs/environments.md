@@ -8,7 +8,7 @@ The core test suite and local dashboard build use this checkout alone. Native in
 |---|---|---|
 | 1. Match the tasks | [Original input digests](../catalog/source-receipt.json), [task identifiers](../catalog/matrix_tasks.csv) and [runtime versions](../catalog/checks/environment.json) | Different issue, revision, manual, tests, persona or database |
 | 2. Load both sides | [750 input pairs](../catalog/checks/bindings.json) from Gemma baseline repeat 1 and Haiku Silent Cap10 repeat 2, before any inference | A model or writing condition changes the initial task |
-| 3. Check prompt routing | [570 scripted cases](../catalog/checks/routes.json) and [repeated integrations](../catalog/checks/repeat.json) | Edited actions, missing drafts, an unedited fallback, or an incorrect history |
+| 3. Check prompt routing | [570 scripted cases](../catalog/checks/routes.json), [all request formats](../catalog/checks/matrix.json), [customer profiles](../catalog/checks/customers.json), [cross-run checks](../catalog/checks/consistency.json) and [repeated integrations](../catalog/checks/repeat.json) | Edited actions, missing drafts, an unedited fallback, or an incorrect history |
 | 4. Reset and grade Telecom and Banking | [Native resets](../catalog/checks/tau.json) and [17 scripted paths](../catalog/checks/tau-flow.json) | An empty Telecom repair passes, the revised manual changes starting state or a bank reference action errors |
 | 5. Check CAR | [State](../catalog/checks/car.json) and [policy](../catalog/checks/car-flow.json) separately | A working vehicle state masks a policy violation, a malformed driver response escapes or the policy grader fails |
 | 6. Check SQL | [Grading](../catalog/checks/sql.json), [question routing](../catalog/checks/channels.json), [120 scripted episodes](../catalog/checks/sql-flow.json) and [portability](../catalog/checks/portable.json) | A missing database counts as a wrong answer or a clarification leaks the answer key |
@@ -99,6 +99,31 @@ python3 verify_grades.py "$out/challenge.json" "$out/telecom.sqlite" \
 The [cross-check](../catalog/checks/grades.json) verifies 900 recorded paths across ten settings. For each of 759 original solver grades we alter the verdict and terminal outcome together, the input fingerprint, or a link to supporting evidence. All 2,277 deliberate changes were rejected. The other 141 paths are derived edits and carry no independent grade. This checks internal consistency. A flawed upstream benchmark can still give a consistent grade.
 
 The archive-only helpers check earlier material and require the original records. `verify_sources.py --archive` additionally checks byte-for-byte agreement with the two historical instance files when supplied after the input path. The portable check compares canonical records independently of their old paths. `verify_portability.py` exercises both sources.
+
+### Rebuild customers and check the complete prompt matrix
+
+Use the native τ² environment for the first three commands. The customer check constructs all 404 task–setting combinations twice with different solvers, prompts and repeats. It saves hashes only. To split it, run one unique output per `--shard COUNT INDEX` with zero-based indices and supply all outputs to `--collect`.
+
+```sh
+python3 verify_customers.py "$out/customer-pairs.json"
+python3 verify_customers.py "$out/customer-summary.json" --collect "$out/customer-pairs.json"
+python3 verify_persona_selection.py "$out/selection.json"
+```
+
+Run each group with its corresponding dependencies above. Use the same fresh output directory across them. In a public checkout without the optional private style text, append `--allow-placeholder` to all five matrix commands. The result will report `exact_prompts=false` and cannot replace the release check.
+
+```sh
+python3 verify_matrix.py "$out/combined" --group telecom
+python3 verify_matrix.py "$out/combined" --group vehicle --root "$inputs" --mock "$mock"
+python3 verify_matrix.py "$out/combined" --group data --root "$inputs"
+python3 verify_matrix.py "$out/combined" --group issues --root "$inputs"
+python3 verify_matrix.py "$out/combined" --collect
+python3 verify_consistency.py "$out/drift.json" "$out"/combined/*.sqlite
+python3 verify_activity.py "$out/activity" "$out/telecom.sqlite" \
+    "$out/car.sqlite" "$out/sql.sqlite" "$out/repositories.sqlite"
+```
+
+The matrix repeats one task per setting across every registered combination. It exercises the actual request builders with simulated responses, including markers for returned reasoning, summaries and unsupported fields. It checks the routing of those markers. It cannot establish which fields an external endpoint exposes. Each repository task uses a scripted checkout. See the [provider protocol](worker.md) for the separate two-process test.
 
 ### Interpret the exceptions
 

@@ -15,12 +15,15 @@ from .vertex import ProviderFailure, target_url, visible
 MAX_BODY = 32 * 1024 * 1024
 
 
-def strict_json(data):
+def strict_json(data, *, error_envelope=False):
     def check(items):
         require(len(items) == len(dict(items)), "Duplicate response keys")
         return dict(items)
 
     parsed = json.loads(data, object_pairs_hook=check)
+    # OpenAI-compatible gateways can wrap a single error in a one-item array.
+    if error_envelope and isinstance(parsed, list) and len(parsed) == 1:
+        parsed = parsed[0]
     require(type(parsed) is dict, "Expected a JSON response object")
     wire(parsed)
     return parsed
@@ -29,7 +32,7 @@ def strict_json(data):
 def safe_error(data):
     record = {"bytes": len(data), "digest": hashlib.sha256(data).hexdigest()}
     try:
-        parsed = visible(strict_json(data))
+        parsed = visible(strict_json(data, error_envelope=True))
         check_clean(parsed)
         if isinstance(parsed.get("error"), dict):
             # A service message can contain project or endpoint details. Private receipt only.

@@ -19,6 +19,7 @@ from types import SimpleNamespace
 
 from ..identity import pin
 from ..ledger import digest
+from ..observations import save_json
 from ..plan import TASKS, read, require
 from ..protocol import Clarifications, sql_views
 from ..routing import Session
@@ -257,6 +258,7 @@ def run(log, row, transport, metadata, *, root, lane="fixture", attempt=1, steps
         lane=lane,
         attempt=attempt,
     ) as s:
+        save_json(s, "task_reference", problem.view)
         s.user(problem.view["solver_opening"])
         submitted = []
 

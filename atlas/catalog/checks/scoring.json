@@ -1,0 +1,61 @@
+{
+  "environments": [
+    {
+      "class_counts": {
+        "0": 978008,
+        "1": 90,
+        "2": 1213,
+        "3": 134801
+      },
+      "codepoints": 1114112,
+      "differences": {},
+      "different": 0,
+      "local": "15.0.0",
+      "locked": "d442f702669dcc9ec9b2762ba8957ad2317ab5059f0fc804f4d26fb4a71f52e5",
+      "native": "d442f702669dcc9ec9b2762ba8957ad2317ab5059f0fc804f4d26fb4a71f52e5",
+      "reference": "15.0.0"
+    },
+    {
+      "class_counts": {
+        "0": 978008,
+        "1": 90,
+        "2": 1213,
+        "3": 134801
+      },
+      "codepoints": 1114112,
+      "differences": {
+        "0->2": 6,
+        "0->3": 4342
+      },
+      "different": 4348,
+      "local": "14.0.0",
+      "locked": "d442f702669dcc9ec9b2762ba8957ad2317ab5059f0fc804f4d26fb4a71f52e5",
+      "native": "556a1b02b52941adbd5957da3f8338c7efcb1d0b89c65cd36ffa69b77a3a86a2",
+      "reference": "15.0.0"
+    }
+  ],
+  "reopen": {
+    "counts": {
+      "added": 9000,
+      "existing": 0,
+      "reopened": 900,
+      "subjects": 900
+    },
+    "live_calls": 0,
+    "scope": "Rescored copies of finished scripted journals and reopened them read only. Any historical script scores retain their original version and evidence."
+  },
+  "scope": "The orthographic measures use one classification in both Python runtimes. The check covers all code points, plus old and new values on scripted assignments. It makes no judgment of language quality.",
+  "upgrade": {
+    "counts": {
+      "added": 1140,
+      "different_evidence": 0,
+      "different_values": 0,
+      "existing": 5700,
+      "legacy_compared": 1140,
+      "reopened": 570,
+      "subjects": 570
+    },
+    "live_calls": 0,
+    "scope": "Rescored copies of finished scripted journals and reopened them read only. Any historical script scores retain their original version and evidence."
+  }
+}

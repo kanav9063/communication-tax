@@ -31,6 +31,69 @@ class PrivateMirror:
         self._private = token
         self.context = ssl.create_default_context()
 
+    def review(self, path, lane):
+        """Allow only numeric audit evidence from complete_batch, never its event or ticket files."""
+        import re
+
+        fields = {
+            "schema",
+            "runtime",
+            "plan",
+            "lane",
+            "wave",
+            "model",
+            "root",
+            "report",
+            "finished",
+        }
+        numbers = {
+            "expected",
+            "attempts",
+            "completed",
+            "missing",
+            "required",
+            "pending",
+            "rejected",
+            "differences",
+        }
+        if lane not in ("study", "pilot") or path.stat().st_size > 2048:
+            raise SyncError("Use a compact pilot or study review receipt")
+        data = json.loads(path.read_bytes())
+        if (
+            type(data) is not dict
+            or set(data) != fields | numbers
+            or data["schema"] != "comtax.review/1"
+            or lane != data["lane"]
+            or type(data["finished"]) is not bool
+            or any(type(data[n]) is not int or not 0 <= data[n] <= 10**9 for n in numbers)
+            or any(
+                type(data[n]) is not str or not re.fullmatch("[a-f0-9]{64}", data[n])
+                for n in ("root", "runtime", "plan", "report")
+            )
+            or data["model"] not in ("gemma", "haiku", "scout", "maverick", "neon", "opus", "all")
+            or data["wave"] not in ("P0", "P1", "P2", "all")
+        ):
+            raise SyncError("Not a redacted review summary")
+        raw = json.dumps(data, sort_keys=True, separators=(",", ":")).encode()
+        response = self.request("/api/reviews", raw)
+        key = "/".join([lane, data["wave"], data["model"]])
+        saved = self.request("/api/status").get("reviews", {}).get(key)
+        if (
+            response.get("id") != key
+            or response.get("status") not in ("saved", "unchanged")
+            or not saved
+            or saved.get("current") is not True
+            or any(saved.get(k) != v for k, v in data.items())
+        ):
+            raise SyncError("Review is stale or failed verification")
+        return {
+            "batch": key,
+            "current": True,
+            "finished": data["finished"],
+            "pending": data["pending"],
+            "status": response["status"],
+        }
+
     def request(self, path, packet=None):
         if not path.startswith("/api/") and path != "/catalog.json":
             raise SyncError("Unrecognized operation")
@@ -62,6 +125,12 @@ class PrivateMirror:
 
     def send(self, folder, lane):
         state = self.request("/api/status")
+        diagnostics = {}
+        if lane != "archive":
+            catalog = self.request("/catalog.json")
+            if state.get("plan") != catalog.get("plan") or not catalog.get("diagnostics"):
+                raise SyncError("Unverified diagnostic registry")
+            diagnostics = catalog["diagnostics"]
         files = sorted(folder.glob("*.json"), key=lambda p: p.name)
         if not files:
             raise SyncError("No packets selected")
@@ -99,6 +168,11 @@ class PrivateMirror:
                         "messages": len(deliveries),
                         "flags": len(row["flags"]),
                         "scoreIds": sorted(s["id"] for s in row["scores"]),
+                        "diagnostics": {
+                            s["metric"]: s["value"]
+                            for s in row["scores"]
+                            if diagnostics.get(s["metric"], {}).get("version") == s["version"]
+                        },
                     }
             items.append(
                 (
@@ -228,11 +302,15 @@ class PrivateMirror:
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(
-        "action", choices=["status", "upload", "verify-archive", "reader-example", "reader"]
+        "action",
+        choices=["status", "upload", "verify-archive", "reader-example", "reader", "review"],
     )
     p.add_argument("--lane", choices=["archive", "study", "pilot"])
     p.add_argument("--folder", type=Path)
+    p.add_argument("--receipt", type=Path)
     opts = p.parse_args()
+    if opts.action == "review" and (not opts.receipt or opts.lane not in ("study", "pilot")):
+        p.error("Select the lane and summary.json from the batch review")
     if opts.action in ("reader", "reader-example") and not opts.folder:
         p.error("Provide the masked transcript folder")
     if opts.action == "upload" and not (opts.folder and opts.lane):
@@ -246,13 +324,19 @@ def main():
         site = PrivateMirror(key)
         if opts.action == "upload":
             result = site.send(opts.folder, opts.lane)
+        elif opts.action == "review":
+            result = site.review(opts.receipt, opts.lane)
         elif opts.action == "verify-archive":
             result = site.verify_archive()
         elif opts.action in ("reader", "reader-example"):
             result = site.dialogues(opts.folder, opts.action == "reader-example")
         else:
             s = site.request("/api/status")
-            result = {"plan": s.get("plan"), "cells": len(s["all"])}
+            result = {
+                "plan": s.get("plan"),
+                "cells": len(s["all"]),
+                "reviews": len(s.get("reviews", {})),
+            }
         print(json.dumps(result))
     except (Exception, KeyboardInterrupt) as exc:
         print(

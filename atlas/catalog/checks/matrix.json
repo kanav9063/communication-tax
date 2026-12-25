@@ -1,0 +1,20 @@
+{
+  "cell_hash": "51b93b5f3361fea666d6c328493e8a86b9b3b529b9b8867794acf947e2a4318a",
+  "counts": {
+    "cells": 570,
+    "communicator_calls": 404,
+    "conditional": 76,
+    "edited_cells": 260,
+    "grader_calls": 196,
+    "scores": 5700,
+    "simulator_calls": 1048,
+    "solver_calls": 1998,
+    "solver_returned": 915,
+    "solver_summary": 999,
+    "solver_unsupported": 84
+  },
+  "exact_prompts": true,
+  "external_calls": 0,
+  "plan": "581f18b9db94a96d9ddebd6fdcf2f6dcc1ab8e68f79a8eb8d53d956f64b4b900",
+  "scope": "One task per setting, every registered model and instruction format. Scripted actors and synthetic reasoning markers. Native Telecom, Banking, CAR and SQL adapters. Real issue views with a scripted checkout and evaluator. No live endpoints or official repository tests."
+}

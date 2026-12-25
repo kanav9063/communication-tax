@@ -75,7 +75,7 @@ export function overview(q={}){
      <div class="vstack">${workload()}${archive()}</div>
    </div>
    <section class="overview-note">${panelHead('What still needs testing','Each check links to the evidence and what remains open.',link('#quality','Review readiness','button'))}
-     ${info('The study is paused before launch. The checks cover routing and native data, with separate checks for provider access, full grading and sustained throughput.','warn')}
+     ${info('<b>Before launching.</b> Verify provider access and repository tests, then measure sustained throughput. The timetable assumes four available machines. <a href="#quality">See readiness checks</a>','warn')}
    </section>`;
   $('#show-models').onchange=e=>$('.heat').dataset.show=e.target.value;
 }

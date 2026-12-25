@@ -90,10 +90,10 @@ class ScriptedGrade:
         )
 
 
-def check_one(log, root, setting, task, arm, model):
+def check_one(log, root, setting, task, arm, model, script_class=WireScript):
     row = episode(setting, model, arm, task, 1)
     if row["method"] == "conditional":
-        tr = WireScript(communicator=["I made the change."])
+        tr = script_class(communicator=["I made the change."])
         aid = derive(log, row, tr, {}, parent_aid="fixture:" + row["parent"] + ":1")
         result = inspect(log, aid)
         require(
@@ -125,7 +125,7 @@ def check_one(log, root, setting, task, arm, model):
             FINAL,
         ]
     )
-    tr = WireScript(
+    tr = script_class(
         solver=responses,
         communicator=[SENT, "Done."],
         simulator=["The issue happens with empty input."],

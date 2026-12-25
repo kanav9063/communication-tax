@@ -28,6 +28,10 @@ def fixture_meta(row):
         adapter=adapter(row["setting"]),
         loaded=expected(row),
     )
+    if row["setting"] in ("published", "revised", "bank"):
+        from comtax.customer import record
+
+        meta.update(record(row))
     receipt = {n: digest("test fixture " + n) for n in REQUIRED}
     receipt.update(
         wave=row["wave"],

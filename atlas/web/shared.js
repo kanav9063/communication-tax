@@ -48,7 +48,7 @@ export const settingsOpt=S.settings.map(s=>[s.id,settingName(s.id)]);
 export const modelOpt=S.models.map(m=>[m.id,m.name]);
 export const promptsOpt=armKeys.map(k=>[k,arms[k].title]);
 export const counts={solvers:sum(P.placement,v=>v.solver),edits:sum(P.placement,v=>v.conditional)};
-export const live={ready:false,records:{},stamp:null,error:'',request:0};
+export const live={ready:false,records:{},reviews:{},stamp:null,error:'',request:0};
 export const rec=(cell,lane='study')=>live.records[lane+'/'+cell];
 export const tally=lane=>Object.entries(live.records).filter(([k])=>k.startsWith(lane+'/')).reduce((a,[_,r])=>{
   for(const key of Object.keys(a))a[key]+=r[key]||0;return a;

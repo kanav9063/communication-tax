@@ -1,0 +1,17 @@
+{
+  "challenges": {
+    "image_digest": 494,
+    "native_system": 494,
+    "provider_version": 494,
+    "simulator_system": 374,
+    "solver_initial_tools": 494
+  },
+  "completed": 570,
+  "consistent": true,
+  "detected": 2350,
+  "differences": {},
+  "groups": 10,
+  "missing_versions": 0,
+  "replicated_groups": 10,
+  "scope": "Compare fixed task inputs across conditions, independent of outcomes. Each challenge changes a field in a private in-memory copy for the comparison function only, leaving original hashes intact. Scripted actors."
+}

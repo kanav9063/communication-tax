@@ -59,13 +59,24 @@ def visible_turns(log, aid, *, actions=False, reasoning=False, complete=False):
 
 
 def roster(*, model, setting=None, wave=None, repeat=None):
+    """A literal all selects the entire registered set, still subject to the other filters."""
+    require(isinstance(model, str) and model, "Select a registered solver or all")
+    require(
+        repeat is None or type(repeat) is int and 1 <= repeat <= STUDY["repeats"], "Unknown repeat"
+    )
     plans = []
     for c in cells():
-        if model != c["model"] or setting and c["setting"] != setting or wave and c["wave"] != wave:
+        if (
+            model not in ("all", c["model"])
+            or setting
+            and c["setting"] != setting
+            or wave
+            and c["wave"] != wave
+        ):
             continue
         for t in TASKS[c["setting"]]:
             for r in [repeat] if repeat else range(1, 1 + STUDY["repeats"]):
-                plans.append(episode(c["setting"], model, c["arm"], t, r)["run"])
+                plans.append(episode(c["setting"], c["model"], c["arm"], t, r)["run"])
     require(plans, "Empty cohort")
     return dict(
         plan=plan_hash(), model=model, setting=setting, wave=wave, repeat=repeat, runs=plans
@@ -97,7 +108,7 @@ class Cohort:
                     continue
                 row = by_id(run)
                 if any(
-                    selector[k] and selector[k] != row[k]
+                    selector[k] and (k != "model" or selector[k] != "all") and selector[k] != row[k]
                     for k in ("model", "setting", "repeat", "wave")
                 ):
                     self.outside += 1
@@ -187,6 +198,11 @@ def complete_batch(paths, manifest, out, lane):
             review_complete=report["review_complete"],
         )
         private_write(Path(out) / "cohort.json", proof)
+        from .batch_receipt import build
+
+        review = build(frozen, lane, report, heads)
+        if review:
+            private_write(Path(out) / "summary.json", review)
         return proof
 
 
@@ -203,6 +219,7 @@ def main():
         "score",
         "extra",
         "traits",
+        "activity",
         "length",
         "retire",
         "queue",
@@ -213,14 +230,18 @@ def main():
             s.add_argument("journal", type=Path)
         if key in ("view", "score", "extra", "retire"):
             s.add_argument("attempt")
-        if key in ("list", "cost", "queue", "traits", "length"):
+        if key in ("list", "cost", "queue", "traits", "activity", "length"):
             s.add_argument("--lane", choices=("fixture", "pilot", "study"), required=True)
         if key in ("snapshot", "roster", "queue", "view"):
             s.add_argument("out", type=Path)
         if key == "list":
             s.add_argument("--match", default="")
         if key == "roster":
-            s.add_argument("--model", required=True)
+            s.add_argument(
+                "--model",
+                required=True,
+                help="Solver ID or all to check drift across solver batches",
+            )
             s.add_argument("--setting")
             s.add_argument("--wave")
             s.add_argument("--repeat", type=int, choices=[1, 2])
@@ -254,7 +275,8 @@ def main():
         return verify_copy(a.directory)
     require(a.journal.is_file(), "Journal does not exist")
     with Ledger(
-        a.journal, read_only=a.op not in ("score", "extra", "traits", "length", "retire")
+        a.journal,
+        read_only=a.op not in ("score", "extra", "traits", "activity", "length", "retire"),
     ) as log:
         if a.op == "snapshot":
             return snapshot(log, a.out)
@@ -293,8 +315,11 @@ def main():
             from .scoring import external
 
             return external(log, a.attempt, json.loads(a.annotation.read_bytes()))
-        if a.op in ("length", "traits"):
-            from .scoring import attach
+        if a.op in ("length", "traits", "activity"):
+            if a.op == "activity":
+                from .activity import attach
+            else:
+                from .scoring import attach
 
             counts = Counter()
             for aid, lane, run, n in log.attempts():

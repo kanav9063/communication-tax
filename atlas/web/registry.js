@@ -152,18 +152,28 @@ export async function cell(q){
     if(ctx===ticket&&$('#cell-error'))$('#cell-error').innerHTML=info('The private journal is unavailable. The planned IDs remain accessible.','warn');
   }
 }
+function assignment(s,t,repeat){
+  if(!['published','revised','bank'].includes(s))return {};
+  const u=D.users.subjects[(s==='bank'?'bank':'telecom')+'/'+t];
+  return {customer_seed:D.users.seed,environment_seed:u.seeds[Number(repeat)-1],customer_system:u.system};
+}
 async function runDetails(id){
   const [s,m,a,o,r]=id.split('.'),k=s+'.'+m+'.'+a,c=cells[k];
   const task=D.tasks[s][Number(o)-1],runs=ctx?.data?.[id]||[];
-  const lane=ctx.lane;
+  const lane=ctx.lane,user=assignment(s,task,r);
   modal('Repeat '+r,`<div class="buttons">${badge(lane==='study'?'Study':'Pilot')+badge(variant(c))}</div>
      <p>${settingName(s)} · ${models[m].name} · ${esc(arms[a].title)}</p>
      <div class="code-head">${label('Run ID')}${control('Copy','copy',id,'text-link')}</div>
      <pre>${esc(id)}</pre><dl class="defs"><dt>Task</dt><dd class="mono break">${esc(task)}</dd>
       <dt>Planned host</dt><dd>VM${D.blocks[s+'.'+m][Number(o)-1][Number(r)-1]} · ${c.wave}</dd>
+      ${user.customer_system?`<dt>Customer</dt><dd>Fixed across solvers, instructions and both repeats. The customer can still respond differently.</dd>
+      <dt>Customer seed</dt><dd class="mono">${user.customer_seed}</dd>
+      <dt>Trial seed</dt><dd class="mono">${user.environment_seed}</dd>
+      <dt>Customer prompt hash</dt><dd class="mono break">${user.customer_system}</dd>`:''}
       <dt>Problem hash</dt><dd class="mono break">${D.bindings[s][task]}</dd>
       <dt>Prompt hash</dt><dd class="mono break">${c.prompt_hash}</dd>
-      <dt>Plan hash</dt><dd class="mono break">${D.plan}</dd></dl>
+      <dt>Plan hash</dt><dd class="mono break">${D.plan}</dd>
+      <dt>Planned code and data</dt><dd class="mono break">${D.runtime}</dd></dl>
      ${a!=='base'?link(inside('cell',{id:s+'.'+m+'.base',lane,q:task}),c.method==='conditional'?'View source run':'View matched baseline','text-link'):''}
      <div class="divider"></div>
      ${runs.length?runs.map(x=>`<div class="flex"><b>Attempt ${x.attempt} · ${esc(x.status)}</b>${control('Inspect trace','trace',id+':'+x.attempt)}</div>`).join(''):
@@ -175,7 +185,7 @@ export async function registryAction(act,id){
     const rows=[];
     for(const [i,t] of D.tasks[ctx.c.setting].entries())for(let r=1;r<=2;r++){
       const run=unit(id,i,r),record=ctx.data[run]?.at(-1);
-      rows.push({lane:ctx.lane,run,task:t,problem_digest:D.bindings[ctx.c.setting][t],repeat:r,planned_worker:D.blocks[ctx.c.setting+'.'+ctx.c.model][i][r-1],route:ctx.c.route,method:ctx.c.method,parent:ctx.c.method==='conditional'?unit(ctx.c.setting+'.'+ctx.c.model+'.base',i,r):'',
+      rows.push({lane:ctx.lane,run,task:t,problem_digest:D.bindings[ctx.c.setting][t],repeat:r,plan:D.plan,runtime:D.runtime,prompt_hash:ctx.c.prompt_hash,...assignment(ctx.c.setting,t,r),planned_worker:D.blocks[ctx.c.setting+'.'+ctx.c.model][i][r-1],route:ctx.c.route,method:ctx.c.method,parent:ctx.c.method==='conditional'?unit(ctx.c.setting+'.'+ctx.c.model+'.base',i,r):'',
               status:record?.status||(ctx.ready?'planned':'unavailable'),attempt:record?.attempt,score:record?.outcome,head:record?.head});
     }
     return csv(id,rows);

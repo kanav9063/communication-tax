@@ -94,6 +94,7 @@ export function prompts(q){
     <div class="${compare?'two-col':'one-col'}">${snippet(a,s)}${compare?snippet(partner,s):''}</div>
     <section class="panel pad"><h2>How instructions enter the conversation</h2>
     <dl class="defs">
+    <dt>Customer</dt><dd>In both Telecom manuals and in Banking we assign the customer by task. Every solver meets the same customer under all instructions. The two repeats start fresh conversations with that customer.</dd>
     <dt>Direct</dt><dd>Append the instruction to the benchmark system prompt. Where specified, add a reminder to a copy of the latest user message on each solver call. The transcript stays unchanged.</dd>
     <dt>Silent</dt><dd>Use the native solver prompt. A separate call to the same model receives the editor instruction and one draft. Changing the benchmark can change the role description shown above.</dd>
     <dt>Told and Sham Told</dt><dd>Append the same notice to the solver in both. Only Told runs the editor. We test this for Cap 10 and Minimize words on published Telecom.</dd>

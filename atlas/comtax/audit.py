@@ -76,6 +76,13 @@ def _review(log, aid, events):
     native_cache = defaultdict(dict)
     from .vertex import CONFIG, verify_exchange
 
+    pinned_user = meta.get("adapter") == "tau/1" and (
+        start["lane"] != "fixture" or "customer_system" in meta
+    )
+    if pinned_user:
+        from .customer import check as check_customer
+
+        check_customer(row, meta)
     if "loaded" in meta:
         from .identity import expected
 
@@ -200,6 +207,8 @@ def _review(log, aid, events):
                     SETTINGS[s]["feedback"] and p["messages"][0]["role"] == "system",
                     "Bad simulator",
                 )
+                if pinned_user:
+                    check_customer(row, meta, p["messages"][0]["content"])
                 view = deepcopy(recipient)
                 for m in view:
                     if m["role"] in ("assistant", "user") and not m.get("tool_calls"):
@@ -496,9 +505,10 @@ def _review(log, aid, events):
     )
 
 
-def inspect(log, aid):
+def inspect(log, aid, *, monitor=None):
     try:
-        return _review(log, aid, log.trace(aid))
+        tx = log.trace(aid)
+        result = _review(log, aid, tx)
     except Exception as exc:
         return dict(
             aid=aid,
@@ -510,3 +520,6 @@ def inspect(log, aid):
             flags=["audit_failure"],
             outcome=None,
         )
+    if monitor is not None and result["status"] == "complete":
+        monitor.observe(aid, tx)
+    return result

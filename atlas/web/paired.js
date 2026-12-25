@@ -8,6 +8,7 @@ export function metric(row,k){
   if(k==='turns')return row.messages;
   if(k==='tools')return row.solverTools??null;
   if(k==='handoff')return row.handoff??null;
+  if(k.includes('.'))return Object.hasOwn(row.diagnostics||{},k)?row.diagnostics[k]:null;
   throw Error('Unknown measure');
 }
 export const code=(t,r)=>t+'::'+r;

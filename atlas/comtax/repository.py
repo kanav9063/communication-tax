@@ -40,6 +40,27 @@ def clean_base(box):
     return base
 
 
+def pin_clean_base(box, setting, task):
+    """Verified images can contain an empty setup commit. Only change HEAD on an identical tree."""
+    before = clean_base(box)
+    if setting == "pro":
+        return before
+    expected = lock()[task]["base"]
+    if before == expected:
+        return expected
+    require(re.fullmatch("[0-9a-f]{40}", expected), "Invalid registered base")
+    tree = box.git("rev-parse", "--verify", before + "^{tree}").strip()
+    target = box.git("rev-parse", "--verify", expected + "^{tree}").strip()
+    require(
+        re.fullmatch("[0-9a-f]{40}", tree) and tree == target,
+        "Registered base differs from prepared files",
+    )
+    box.git("checkout", "--quiet", "--detach", expected)
+    require(clean_base(box) == expected, "Could not select registered base")
+    box.verified_alignment = dict(image_head=before, task_head=expected, tree=target)
+    return expected
+
+
 def files(root, task):
     pro_task(root / "pro-snapshot", task)
     return root / "pro-snapshot/tasks" / task
@@ -128,7 +149,9 @@ def test_patch(root, box, setting, identity, patch, details, *, control=False):
         box.verifier and box.cid and box.cfg.image == identity["image"],
         "Fresh evaluator image required",
     )
-    require(clean_base(box) == identity["base"], "Wrong evaluator base")
+    require(pin_clean_base(box, setting, task) == identity["base"], "Wrong evaluator base")
+    if getattr(box, "verified_alignment", None):
+        details["verified_alignment"] = box.verified_alignment
     require(not control or patch == "", "Base check must use an unchanged tree")
     stamp = dict(
         task=task,
@@ -198,7 +221,9 @@ def exercise(root, setting, task, config, scratch, record, *, factory=Box):
         details = {}
         try:
             with factory(replace(config, number=config.number + i), scratch, verifier=True) as box:
-                identity = manifest(root, setting, task, config.image, clean_base(box))
+                identity = manifest(
+                    root, setting, task, config.image, pin_clean_base(box, setting, task)
+                )
                 report = test_patch(root, box, setting, identity, patch, details, control=i == 0)
                 if i:
                     check_grade(setting, task, report, patch, identity)
@@ -339,6 +364,10 @@ def run_one(log, job, connection, root, config, scratch, folder):
             return patch
 
     with Box(config, scratch) as box:
+        require(
+            pin_clean_base(box, s, row["task"]) == info["base"],
+            "Solver checkout differs from controls",
+        )
         workspace = WorkingCopy(box, info)
         evaluator = OfflineEvaluator(
             root, replace(config, number=config.number + 1), scratch, receipt

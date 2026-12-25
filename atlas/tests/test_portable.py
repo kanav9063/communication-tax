@@ -21,7 +21,18 @@ class Portable(unittest.TestCase):
 
         rows = {
             k: read("checks/" + k + ".json")
-            for k in ["grades", "repeat", "tau-flow", "repo-flow", "car-flow", "sql-flow"]
+            for k in [
+                "grades",
+                "repeat",
+                "tau-flow",
+                "repo-flow",
+                "car-flow",
+                "sql-flow",
+                "customers",
+                "matrix",
+                "consistency",
+                "selection",
+            ]
         }
         check_evidence(rows)
         rows["sql-flow"]["identity"] = "changed"

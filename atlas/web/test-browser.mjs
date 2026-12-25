@@ -73,6 +73,10 @@ for(const [width,height] of [[1440,990],[390,844],[1100,830],[744,960],[320,675]
  await page.locator('#tasks .run-btn').first().click();
  await page.locator('#detail[open] pre').waitFor();
  assert.match(await page.locator('#detail pre').innerText(),/^published\.gemma\.cap10-silent\.001\.1$/);
+ const infoText=await page.locator('#detail').innerText();
+ assert.match(infoText,/Customer prompt hash/i);
+ assert.match(infoText,/Trial seed/i);
+ assert.match(infoText,/Planned code and data/i);
  await shot('modal');
  await page.keyboard.press('Escape');
  const move=async (anchor,wait)=>{await page.goto(listen+'#'+anchor);await page.locator(wait).first().waitFor()};
@@ -122,6 +126,13 @@ for(const [width,height] of [[1440,990],[390,844],[1100,830],[744,960],[320,675]
    await move('compare?lane=study&s=verified','#paired-rows table');
    assert.match(await page.locator('#pair-stats').innerText(),/No complete task pairs/);
    assert.equal(await page.locator('#compare-filter [name=metric] option[value=task]').count(),0);
+   assert.equal(await page.locator('#compare-filter [name=metric] option[value="repo.test_commands"]').count(),0);
+   assert.equal(await page.locator('#compare-filter [name=metric] option[value="script.latin"]').count(),1);
+   await move('compare?lane=study&s=verified&a=base&b=plain&metric=repo.test_commands','#paired-rows table');
+   assert.equal(await page.locator('#compare-filter [name=metric]').inputValue(),'repo.test_commands');
+   await move('compare?lane=study&s=bank&metric=bank.search','#paired-rows table');
+   assert.equal(await page.locator('#compare-filter [name=metric]').inputValue(),'bank.search');
+   assert.equal(await page.locator('#compare-filter [name=metric] option[value="repo.test_commands"]').count(),0);
    await move('compare?lane=study&s=car','#paired-rows table');
    assert.match(await page.locator('#pair-stats').innerText(),/0 \/ 50/);
  }
@@ -130,7 +141,11 @@ for(const [width,height] of [[1440,990],[390,844],[1100,830],[744,960],[320,675]
  await page.waitForFunction(()=>document.querySelectorAll('.event-draft').length===0);
  await shot('traces');
  await move('review','.scale');
+ assert.equal(await page.locator('#main table').first().locator('tbody tr').count(),9);
  await shot('review');
+ await page.locator('#main a[href*="lane=pilot"]').first().click();
+ await page.waitForFunction(()=>location.hash.includes('lane=pilot'));
+ assert.ok((await page.locator('#main').innerText()).includes('Across models'));
  await move('quality','.gate');
  assert.match(await page.locator('#main').innerText(),/2,277/);
  await page.getByText('Inspect grades record',{exact:true}).click();

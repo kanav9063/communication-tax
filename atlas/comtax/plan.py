@@ -235,12 +235,16 @@ def verify():
 
 
 def export(where):
+    from .customer import export_fields
+
     where = Path(where)
     where.mkdir(parents=True, exist_ok=True)
     checks = verify()
     for name, iterator in (("matrix", cells()), ("schedule", schedule())):
         with (where / (name + ".csv")).open("w", newline="") as f:
             for i, row in enumerate(iterator):
+                if name == "schedule":
+                    row = {**row, **export_fields(row)}
                 if not i:
                     w = csv.DictWriter(f, row.keys())
                     w.writeheader()

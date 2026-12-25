@@ -1,0 +1,15 @@
+{
+  "frozen": "b9d2a485cdd1f330e971e05a31c5a3aa241395db17e464ac5c83cb171653129f",
+  "groups": 500,
+  "locked_users": 250,
+  "native_builds": 808,
+  "planned": 60200,
+  "scenarios": 404,
+  "scope": "Two fresh native constructions per setting and task. Swapped solver, repeat and condition. Matched user instructions across both manuals. Checked deterministic seed allocation over all applicable rows. No sampling of live replies.",
+  "settings": {
+    "bank": 5376,
+    "published": 46200,
+    "revised": 8624
+  },
+  "source": "82474dcc034cc9ae312a072d64aa339c6bb15c4ffaffe89f71e80d0fddc61515"
+}

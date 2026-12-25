@@ -87,6 +87,7 @@ class Mirror:
         self.answer = None
         self.rule = prompt(row["arm"], row["setting"])
         self.system = None
+        self.user_hash = None
 
     def post(self, model, body):
         self.answer = self.client.post(model, body)
@@ -122,6 +123,13 @@ class Mirror:
                 validate(self.row, m)
             if self.row["method"] == "solver":
                 require(m.get("loaded") == self.job["task"], "Wrong problem at send")
+            if self.row["setting"] in ("published", "revised", "bank") and (
+                m.get("adapter") == "tau/1" or self.job["lane"] != "fixture"
+            ):
+                from .customer import check
+
+                check(self.row, m)
+                self.user_hash = m["customer_system"]
             self.system = apply_instruction(self.rule, m["native_system"], [])[0]
         else:
             prior = [e["payload"] for e in part if e["kind"] == "response"]
@@ -152,6 +160,10 @@ class Mirror:
                 self.row["setting"] in ("car", "hil") and not r["tools"], "Grader not planned here"
             )
         elif role == "simulator":
+            if self.user_hash:
+                require(
+                    digest(r["messages"][0]["content"]) == self.user_hash, "Wrong customer at send"
+                )
             require(
                 self.row["setting"] in ("car", "dialogue", "published", "revised", "bank"),
                 "Unexpected simulator",

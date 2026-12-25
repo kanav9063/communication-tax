@@ -6,6 +6,14 @@ A support agent can ask the customer a question or inspect the account with a to
 
 [Design](docs/design.md) · [Evidence and review](docs/evidence.md) · [Environment checks](docs/environments.md) · [Worker protocol](docs/worker.md) · [Capacity](docs/capacity.md) · [Owner dashboard](https://comtax-experiment-atlas.kanav9063.chatgpt.site/)
 
+## Code map
+
+1. [Registry and assignments](comtax/plan.py) define the unit of comparison. [Placement](comtax/placement.py) keeps all arms of a task and repeat together.
+2. [One pilot](pilot.py) and [bounded study batches](study.py) use the same [worker boundary](ops/worker.py). The latter validates [a reviewed decision](ops/qualification.py) before any requests. Its default mode is a dry run.
+3. [Routing](comtax/routing.py) controls which messages each participant sees. [Adapters](comtax/adapters/) execute the native tasks. [State recording](comtax/observations.py) stays out of the model prompts.
+4. [Evidence](comtax/ledger.py) and [independent replay](comtax/audit.py) preserve every attempt. [Action counts](comtax/activity.py) and [behavior analysis](behavior/) grade sealed traces.
+5. [Review](comtax/review.py) selects traces to inspect. [Site export](comtax/site.py) and [the private mirror](comtax/publish.py) expose approved fields only.
+
 ## What this branch contains
 
 This is an evaluation plan, a testable implementation and a set of verification records. The plan covers **476 distinct problems** represented by **750 task–setting rows**. There are six solvers, two repeats and 570 combinations of setting, solver and instruction. The design deliberately varies model and prompt coverage by wave. The [registry](catalog/study.json) and [task list](catalog/matrix_tasks.csv) specify the denominator before scoring.
@@ -54,6 +62,7 @@ One optional plain-language skill is private. Its two routes have a visible plac
 
 ## Read the verification records
 
+- [Customer assignment](catalog/checks/customers.json) records how the same simulated user is held fixed across solvers and conditions. The [joint audit](docs/evidence.md#compare-batches-before-pooling-results) checks for differences that a review of one solver in isolation could miss.
 - [Protocol](docs/design.md) explains what changes in each comparison and which conclusions each contrast supports.
 - [Snapshots and scores](docs/evidence.md) covers retries, missing data, retained provider fields, later annotations and the review queue.
 - [Environment checks](docs/environments.md) distinguishes real task loading and native evaluation from scripted model answers. Official repository execution requires separate image checks.

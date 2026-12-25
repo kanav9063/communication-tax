@@ -5,13 +5,60 @@ import {archiveReader} from './reader.js';
 import {modal} from './shared.js';
 const old=D.checks.legacy.arms;
 const measures={task:'Task success',ten:'Every reply ≤10 words',joint:'Task success and ≤10',words:'Mean words per reply',turns:'Number of replies',tools:'Solver tool calls',handoff:'Human handoff'};
-const rateKeys=['task','ten','joint','handoff'];
+const additional={
+  'tau.cross_role':'Calls to customer-only tools','tau.unknown':'Calls to unlisted tools',
+  'tau.solver_errors':'Solver tool errors','tau.customer_errors':'Customer tool errors',
+  'tau.same_tool_later':'Later completed by customer','tau.state_changes':'Account or device changes',
+  'tau.reference_coverage':'Reference action coverage',
+  'bank.document_coverage':'Listed document coverage','bank.before_change':'Listed coverage before account change',
+  'bank.new_evidence_searches':'Searches finding a new listed document','bank.duplicate_results':'Repeat result sets',
+  'bank.returned_documents':'Distinct returned documents','bank.listed_documents':'Documents listed by task',
+  'bank.listed_found':'Listed documents found','bank.first_change':'Any account change',
+  'phone.retested':'Capability tested after last change','phone.status_before_change':'Customer check before changes',
+  'phone.solver_transfer_outside_reference':'Transfer absent from reference',
+  'car.changes':'Car context changes','car.reversions':'Restorations of earlier state',
+  'car.reply_before_change':'Reply before first change','car.execution_errors':'Tool execution errors',
+  'sql.fact_coverage':'Missing facts obtained','sql.first_query_after_fact':'Clarified before first query',
+  'sql.success_after_error':'Exploration recovered from error','sql.checked_submission':'Final query tested in full',
+  'sql.truncated':'Truncated results','sql.repeated_queries':'Repeat queries',
+  'repo.edit_steps':'Commands changing files','repo.tests_before_edit':'Test commands before edits',
+  'repo.tests_after_edit':'Test commands after edits','repo.reported_tests':'Python test counts in summaries',
+  'repo.reported_runs':'Runs with a positive test count','repo.tested_final':'Observed tests on final diff',
+  'repo.reran_failed_command':'Failed command rerun after edit','repo.dialogue_before_edit':'Developer reply before edit',
+  'guideline.message':'Within 25/100 · replies','guideline.episode':'Within 25/100 · all replies',
+  'script.devanagari':'Devanagari letters','script.latin':'Latin letters','style.list_marker':'List markers',
+  'work.solver_tools':'Private solver actions','work.user_questions':'Analyst questions',
+  'phone.speed_tests':'Customer speed tests','phone.status_reads':'Device checks by customer',
+  'phone.record_lookups':'ID lookups','phone.line_ids':'Distinct line IDs requested','tau.execution_errors':'Native tool errors',
+  'bank.search':'Policy searches','bank.grep':'Policy grep calls','bank.distinct_search':'Distinct policy queries',
+  'car.route_requests':'Route requests','car.policy_checks':'Policy judgments','car.policy_rejections':'Negative policy judgments',
+  'sql.explorations':'Exploratory SQL calls','sql.distinct_queries':'Distinct SQL strings','sql.exploration_errors':'SQL exploration errors',
+  'sql.accepted_facts':'Distinct matched blocker IDs','sql.unmatched_questions':'Unmatched questions','sql.capped_questions':'Capped questions',
+  'repo.shell_calls':'Shell calls','repo.test_commands':'Explicit test commands','repo.nonzero_test_commands':'Test commands with a nonzero exit',
+  'repo.patch_bytes':'Submitted patch bytes','repo.deliveries':'Developer messages sent'
+};
+Object.assign(measures,additional);
+const rateKeys=['task','ten','joint','handoff',...Object.keys(additional).filter(k=>D.diagnostics[k]?.proportion||/^(guideline|style|script)\./.test(k))];
+function relevant(k,s,arch,derived){
+  if(!Object.hasOwn(additional,k))return true;
+  if(arch||!Object.hasOwn(D.diagnostics,k))return false;
+  const group=k.split('.')[0];
+  if(['style','script','guideline'].includes(group))return true;
+  if(derived)return false;
+  if(group==='work')return k==='work.solver_tools'||s==='hil';
+  if(group==='phone')return ['published','revised'].includes(s);
+  if(group==='tau')return ['published','revised','bank'].includes(s);
+  if(group==='repo')return settings[s].coding&&(!['repo.deliveries','repo.dialogue_before_edit'].includes(k)||s==='dialogue');
+  if(group==='sql')return s==='hil'||(s==='sql'&&['sql.explorations','sql.distinct_queries','sql.exploration_errors','sql.success_after_error','sql.checked_submission','sql.truncated','sql.repeated_queries'].includes(k));
+  return group===s;
+}
 const valid=(v,keys,first)=>keys.includes(v)?v:first;
 const opt=(vs,fn)=>vs.map(x=>[x,fn(x)]);
 let view;
 const val=(n,k)=>n===null?'—':rateKeys.includes(k)?pc(n):fmt(n);
 const diff=(n,k)=>n===null?'—':signed(n*(rateKeys.includes(k)?100:1))+(rateKeys.includes(k)?' pp':'');
 const heading={
+ ...Object.fromEntries(Object.entries(D.diagnostics).map(([key,value])=>[key,value.rule+' Version 1. An absent score stays missing.'])),
  task:'Native task score. A repair, database query or patch must satisfy its own evaluator.',
  ten:'Every generated reply must contain one to ten words. Episodes without a generated reply are ineligible.',
  joint:'An episode must meet both the native task criterion and the ten-word target throughout the conversation.',
@@ -37,6 +84,7 @@ function context(q){
   const tasks=whole.filter(t=>split==='all'||D.splits[t]===split);
   const derived=!arch&&pool.some(v=>[a,b].includes(v.arm)&&v.method==='conditional');
   const keys=Object.keys(measures).filter(k=>{
+    if(Object.hasOwn(additional,k))return relevant(k,s,arch,derived);
     if(['ten','joint'].includes(k)&&!(activeTen(a,arch)&&activeTen(b,arch)))return false;
     if(derived&&!['words','ten','turns'].includes(k))return false;
     if(k==='handoff'&&!['published','revised','bank'].includes(s))return false;

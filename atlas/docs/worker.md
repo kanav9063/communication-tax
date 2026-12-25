@@ -41,6 +41,6 @@ node web/build.mjs
 python3 -B verify_mirror.py "$out/mirror.json" "$out/replay/run.sqlite"
 ```
 
-The [readback check](../catalog/checks/mirror.json) connects the Python publisher to a local JavaScript worker and an in-memory bucket. It delivers an initial record, appends the grade references, resends the same update and verifies the stored attempt details. As a negative control it drops score IDs during the read and requires the publisher to reject that response. These operations never write to the deployed site.
+The [readback check](../catalog/checks/mirror.json) connects the Python publisher to a local JavaScript worker and an in-memory bucket. It delivers an initial record, adds communication scores, then adds tool and action scores. An identical retry must preserve the grade IDs. Across ten runs it checked 152 IDs. The publisher must reject a readback that loses a score or a diagnostic value. These operations never write to the deployed site.
 
 An approved production mirror has a separate identity and uses the owner-only site. Publish the minimum fields needed for review. The authoritative copy of a trial and its complete returned reasoning fields remains the private journal. Some providers expose summaries, counts or no reasoning text. Never infer missing text from a model name.

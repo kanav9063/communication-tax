@@ -31,6 +31,7 @@ python3 -m comtax.inspect_batch view "$journal" "$aid" "$out/visible.json" --act
 python3 -m comtax.inspect_batch view "$journal" "$aid" "$out/complete.json" --all-private
 python3 -m comtax.inspect_batch length "$journal" --lane fixture
 python3 -m comtax.inspect_batch traits "$journal" --lane fixture
+python3 -m comtax.inspect_batch activity "$journal" --lane fixture
 python3 -m comtax.inspect_batch inventory "$journal"
 python3 -m comtax.inspect_batch cost "$journal" --lane fixture
 python3 -m comtax.inspect_batch snapshot "$journal" "$out/backup"
@@ -45,6 +46,12 @@ The ordinary view includes the recipient exchange, drafts, call metadata and rea
 - `ten.message` measures the fraction of deliveries with 1–10 words. `ten.all` checks every eligible message in the episode. `ten.joint` is the task outcome times `ten.all`. When no message is eligible, all three are missing. A derived edit has no joint score. Tabulate missing counts separately.
 - The [additional diagnostics](../comtax/scoring.py) check the pre-dispatch 25/100 threshold, script fractions, list markers, tool use and explicit analyst questions. A script fraction cannot establish natural Hinglish. Counting ten words cannot establish fidelity or compliance with each Cap10 instruction.
 - [Human rubrics](../comtax/review.py) cover Hinglish, fidelity and clarity on an anchored 0–4 scale. A bilingual reviewer should judge Hinglish. For fidelity, cite the original draft and its matching delivery. Allow a missing value with a reason. Hide condition, solver and task outcome from communication reviewers. The text may still give clues about the condition.
+
+## What the agent checked
+
+The [action measures](../comtax/activity.py) use tool calls and their recorded results. Their evidence points to event numbers in the original journal. A customer running a speed test, a solver opening an account, and a solver asking for a speed test are different observations. The tool counter can see the first two. Inferring the third requires reading the message. Repeated SQL counts use trimmed query text. A changed query need not represent a new strategy. A recognized test command is an attempt. It gives no guarantee about how many tests executed.
+
+Run `activity` on the original journal or a private verified copy. A missing observation stays unavailable. A measured zero means the event could have occurred in that environment but never appeared. An edit of a submitted answer inherits no new actions. The [rescore check](../catalog/checks/activity.json) appended 3,140 scores to 759 scripted solver records, skipped 141 derived edits and verified all 900 event histories after reopening. Include the metric version and rubric hash in any comparison.
 
 ## Add a judgment later
 
@@ -83,6 +90,17 @@ This example uses the [full scripted rehearsal](environments.md). Use the correc
 For each cell, repeat and native outcome the review selects at least one example and at least 2%, deterministically. Additional sampling covers distinct flags and bilingual cases. Review all incidents, retries, quarantines, tool errors, missing versions, missing messages and suspicious changes to numbers or qualifiers. The private `census.json` explains why each attempt was selected. A review is complete only with the full roster, no unresolved attempts and the required human integrity decisions. A valid task failure still counts.
 
 An interrupted worker requires investigation before `retire`. That command checks the last observed hash to avoid retiring an attempt that advanced during inspection. A retry needs a recorded incident and explanation. Non-transient and repeated incidents also need a review note. Never discard a finished outcome or repeat it to select a better score.
+
+## Compare batches before pooling results
+
+A per-model review can pass even if the models were given different tools or a different customer. Use the same frozen journals for a joint audit. The following example covers all registered models and conditions for published Telecom, including both repeats. Supply every corresponding journal in `$source`. Omit the setting filter to reconcile the whole schedule.
+
+```sh
+python3 -m comtax.inspect_batch roster "$out/across.json" --model all --setting published
+python3 -m comtax.inspect_batch queue "$out/across" --lane study --roster "$out/across.json" "$source"/*.sqlite
+```
+
+Check `census.json` for version changes, missing versions, the number of responses with exposed reasoning, inconsistent task fields, and examples of each difference. A conflict keeps the comparison open even after an individual sample is reviewed. The audit compares the original solver instructions before the writing condition is added. Comparing the full treatment prompts for equality would defeat the design. Different generated answers and user reactions are allowed. The [negative controls](../catalog/checks/consistency.json) change one field in memory at a time and preserve the source journal.
 
 ## Mirror to the owner dashboard
 

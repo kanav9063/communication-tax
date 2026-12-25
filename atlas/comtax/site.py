@@ -80,6 +80,36 @@ def check_evidence(checks):
             row["ok"] is True and row["identity"] == digest(checks[key]),
             "Refresh the replay receipt for " + key,
         )
+    from .customer import SETTINGS, registry
+
+    customers = checks["customers"]
+    matrix = checks["matrix"]
+    drift = checks["consistency"]
+    scheduled = list(cells())
+    scope = customers["settings"]
+    require(
+        customers["frozen"] == digest(read("customers.json"))
+        and customers["locked_users"] == len(registry())
+        and customers["scenarios"] == sum(len(TASKS[s]) for s in SETTINGS)
+        and customers["native_builds"] == 2 * customers["scenarios"]
+        and scope == {s: sum(2 * c["n"] for c in scheduled if c["setting"] == s) for s in SETTINGS}
+        and customers["planned"] == sum(scope.values())
+        and all(checks["selection"]["settings"][s]["different_after"] == 0 for s in SETTINGS),
+        "Customer assignment checks no longer match the schedule",
+    )
+    require(
+        matrix["plan"] == plan_hash()
+        and matrix["external_calls"] == 0
+        and matrix["exact_prompts"] is True
+        and matrix["cell_hash"] == digest(sorted(c["cell"] for c in scheduled))
+        and matrix["counts"]["cells"] == drift["completed"] == len(scheduled)
+        and drift["consistent"] is True
+        and not drift["differences"]
+        and not drift["missing_versions"]
+        and drift["detected"] == sum(drift["challenges"].values())
+        and drift["detected"] > 0,
+        "Rerun instruction and environment consistency checks",
+    )
     grades = checks["grades"]["counts"]
     expected = (
         checks["tau-flow"]["n"]
@@ -98,6 +128,15 @@ def check_evidence(checks):
 
 
 def catalog():
+    from behavior import LABELS as behaviors
+    from behavior import RATES
+
+    from .activity import LABELS as activities
+    from .customer import for_site
+    from .release import code_receipt
+    from .scoring import LABELS as traits
+    from .scoring import version
+
     checks = {f.stem: read("checks/" + f.name) for f in sorted((C / "checks").glob("*.json"))}
     check_evidence(checks)
     plan = plan_hash()
@@ -130,9 +169,20 @@ def catalog():
         tasks=TASKS,
         blocks=read("blocks.json"),
         bindings=read("bindings.json"),
+        users=for_site(),
+        runtime=code_receipt(),
         checks=checks,
         sources=read("source-receipt.json"),
         rubrics=RUBRICS,
+        diagnostics={
+            k: {
+                "rule": v,
+                "rubric_hash": digest(v),
+                "version": version(k),
+                "proportion": k in RATES,
+            }
+            for k, v in {**traits, **activities, **behaviors}.items()
+        },
         planning=P,
         estimates=estimates,
         swe=models,
@@ -189,7 +239,39 @@ def public_events(tx, include=False):
         else:
             continue
         events.append(info)
+    if include and len(wire(events)) > 600_000:
+        limit_excerpts(events)
     return events
+
+
+def limit_excerpts(events, budget=600_000):
+    """Bound a receipt in UTF-8 bytes, independently of any scores added later.
+
+    Every source turn, word count and truncation flag survives. Give short turns
+    their full text and share the rest of the space among longer turns. Binary
+    search slices Python code points and measures real serialized JSON bytes.
+    """
+    targets = [(e, key, e[key]) for e in events for key in ("text", "answer") if key in e]
+
+    def trim(length):
+        for e, key, text in targets:
+            e[key] = text[:length]
+
+    # Use a conservative bound for flags. Changing false to true saves one byte.
+    low, high = 0, max((len(text) for _, _, text in targets), default=0)
+    while low < high:
+        mid = (low + high + 1) // 2
+        trim(mid)
+        if len(wire(events)) <= budget:
+            low = mid
+        else:
+            high = mid - 1
+    require(low > 0, "Event summary exceeds the preview budget. Export counts only.")
+    trim(low)
+    for e, key, text in targets:
+        if len(text) > low:
+            e["cut" if key == "text" else "answer_cut"] = True
+    require(len(wire(events)) <= budget, "Preview too large")
 
 
 def sample(log, aid, include=False):
@@ -197,6 +279,38 @@ def sample(log, aid, include=False):
     p = tx[0]["payload"]
     require(p["lane"] in ("pilot", "study"), "Wrong scope or stale catalog")
     return _projection(log, aid, tx, include)
+
+
+def origin(meta, tx):
+    """Expose pinned digests only. Uncommitted pilot values stay private."""
+    import re
+
+    from .release import sha256
+
+    def checksum(v):
+        return v if sha256(v) else None
+
+    sha = meta.get("git_sha")
+    worker = meta.get("worker")
+    image = meta.get("image_digest")
+    # The model identifier is planned. The returned version may be absent or
+    # service-specific, so expose its digest rather than inserting free text.
+    versions = sorted(
+        {
+            digest([e["payload"]["role"], e["payload"]["model"], e["payload"]["version"]])
+            for e in tx
+            if e["kind"] == "response" and e["payload"].get("version")
+        }
+    )
+    return dict(
+        runtime=checksum(meta.get("runtime_hash")),
+        task=checksum(meta.get("pinned_problem") or meta.get("task_hash")),
+        customer=checksum(meta.get("customer_system")),
+        worker=worker if type(worker) is int and worker in (2, 3, 4, 5) else None,
+        revision=sha if type(sha) is str and re.fullmatch("[0-9a-f]{40}", sha) else None,
+        image=checksum(image.removeprefix("sha256:")) if type(image) is str else None,
+        versions=digest(versions) if versions else None,
+    )
 
 
 def _projection(log, aid, tx, include):
@@ -213,6 +327,7 @@ def _projection(log, aid, tx, include):
         run=p["run"],
         attempt=p["attempt"],
         head=tx[-1]["hash"],
+        origin=origin(p["meta"], tx) if status != "quarantined" else None,
         status=status,
         outcome=v.get("outcome"),
         flags=v["flags"],
@@ -312,6 +427,8 @@ def main():
         emit(archived(a.source))
     else:
         with Ledger(a.source, read_only=True) as log:
+            # One SQLite snapshot even when another process is appending grades.
+            log.db.execute("BEGIN")
             emit(packets(log, a.action, a.include_transcript))
 
 

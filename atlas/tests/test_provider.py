@@ -153,6 +153,10 @@ class Provider(unittest.TestCase):
         audit = safe_error(b'{"error":{"message":"busy","authorization":"private string"}}')
         self.assertNotIn("private string", str(audit))
         self.assertNotIn("error", audit)
+        wrapped = b'[{"error":{"message":"Not available","code":404}}]'
+        self.assertEqual(safe_error(wrapped)["error"]["code"], 404)
+        with self.assertRaises(ValueError):
+            strict_json(wrapped)
 
     def test_no_double_run(self):
         self.perform("neon")

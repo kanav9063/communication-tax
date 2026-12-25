@@ -68,7 +68,20 @@ def exercise(image, prefix, start, scratch, extended):
             ws.apply("run_shell", dict(command="cat cart.py"))["status"] == 0,
             "Cannot inspect work tree",
         )
+        before = ws.observe_checkout()
+        require(
+            before["available"] and not before["tracked_dirty"] and not before["untracked"],
+            "Dirty checkout",
+        )
         require(ws.apply("run_shell", dict(command=CHANGE))["status"] == 0, "Cannot edit")
+        after = ws.observe_checkout()
+        require(
+            after["available"]
+            and after["tracked_dirty"]
+            and after["untracked"] == 1
+            and before["tracked"] != after["tracked"],
+            "Edit was not observed",
+        )
         require(
             ws.apply(
                 "run_shell",

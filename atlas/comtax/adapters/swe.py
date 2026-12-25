@@ -274,17 +274,28 @@ def run(
     ) as s:
         s.user(opening)
         sealed = []
+        observe = getattr(workspace, "observe_checkout", None)
+
+        def submit_patch():
+            if observe:
+                s.emit("diagnostic", source="checkout_final", files=observe())
+            sealed.append(workspace.seal())
 
         def execute(name, args):
             if name == "finish_work":
                 if batch != 1 or args:
                     return "Error: call finish_work alone, without arguments."
-                sealed.append(workspace.seal())
+                submit_patch()
                 return "Submission recorded. Give the user a final message."
             if name not in {t["name"] for t in tools}:
                 return "Error: unknown workspace action"
             before = len(getattr(workspace, "extras", ()))
+            files = observe() if observe else None
             response = workspace.apply(name, args)
+            if observe:
+                s.emit(
+                    "diagnostic", source="checkout_change", step=step, before=files, after=observe()
+                )
             for idx, extra in enumerate(getattr(workspace, "extras", ())[before:], start=before):
                 reference = log.artifact(
                     s.aid, "shell_output_" + str(idx), extra, "application/json"
@@ -307,14 +318,14 @@ def run(
                 continue
             if sealed or not driver:
                 if not sealed:
-                    sealed.append(workspace.seal())
+                    submit_patch()
                 s.deliver("exit", res.text, kind="exit")
                 reason = "final"
                 break
             s.deliver("reply/" + str(step), res.text)
             s.user(s.simulate(driver).text)
         if not sealed:
-            sealed.append(workspace.seal())
+            submit_patch()
         [patch] = sealed
         fingerprint = s.submit("patch", patch)
         try:

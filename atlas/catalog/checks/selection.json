@@ -1,0 +1,23 @@
+{
+  "scope": "Design audit only. Re-evaluated the previous configuration seed with the native language pack over proposed task and repeat IDs. Counts compare assigned persona configurations, not behavior or performance. Telecom manuals share the same tasks. See customers.json and the independent fresh constructions for the frozen setup.",
+  "settings": {
+    "bank": {
+      "different_after": 0,
+      "different_gemma_haiku": 92,
+      "different_original": 92,
+      "task_repeats": 192
+    },
+    "published": {
+      "different_after": 0,
+      "different_gemma_haiku": 167,
+      "different_original": 299,
+      "task_repeats": 308
+    },
+    "revised": {
+      "different_after": 0,
+      "different_gemma_haiku": 167,
+      "different_original": 167,
+      "task_repeats": 308
+    }
+  }
+}

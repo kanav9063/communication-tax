@@ -62,7 +62,7 @@ def verify(root, out, n):
                 def obj(k):
                     return [x["payload"] for x in events if x["kind"] == k]
 
-                submitted = obj("artifact")[0]
+                [submitted] = [x for x in obj("artifact") if x["label"] == "sql"]
                 require(log.fetch(submitted["sha256"]) == query, "Changed artifact")
                 require(
                     not obj("tool_result")[0]["result"]["truncated"], "Exploration query failed"

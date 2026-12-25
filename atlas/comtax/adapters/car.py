@@ -22,8 +22,10 @@ from car_bench.envs.car_voice_assistant.context.fixed_context import FixedContex
 from car_bench.envs.car_voice_assistant.tasks.task_config import TaskConfig, task_config
 from car_bench.types import Action, Task
 
+from ..car_format import DRIVER_FORMAT, PROMPT
 from ..identity import car_identity, pin
 from ..ledger import digest
+from ..observations import States, save_json
 from ..plan import SPLITS, STUDY, require
 from ..routing import Session, as_text
 
@@ -102,11 +104,7 @@ def scenario_for(task):
     actor.task_type = task.task_type
     actor.removed_part = None
     prompt = actor.build_system_prompt(persona=task.persona, instruction=task.instruction)
-    return (
-        prompt
-        + "\n\nReturn one JSON object in this format.\n"
-        + json.dumps(UserOutputBase.model_json_schema())
-    )
+    return prompt + "\n\n" + PROMPT + json.dumps(UserOutputBase.model_json_schema())
 
 
 def policy_for(session):
@@ -115,7 +113,7 @@ def policy_for(session):
     class LoggedPolicy(LLMPolicyEvaluatorEnv):
         def generate_evaluation(self, messages):
             spec = json.dumps(PolicyEvaluatorResponseFormat.model_json_schema())
-            sys = "Return one JSON object in this format.\n" + spec
+            sys = PROMPT + spec
             reply = session.call("grader", [dict(role="system", content=sys)] + messages)
             parsed = json_reply(PolicyEvaluatorResponseFormat, reply.text)
             session.emit(
@@ -135,7 +133,7 @@ def solve(log, row, transport, metadata, car, *, lane, attempt, steps):
     require(
         not set(USER_AS_A_TOOL_ACTION_NAMES) & {x["name"] for x in tools}, "Ambiguous user channel"
     )
-    instructions = scenario_for(task)
+    instructions = scenario_for(task) + DRIVER_FORMAT
     meta = dict(
         metadata,
         adapter="car/1",
@@ -147,6 +145,9 @@ def solve(log, row, transport, metadata, car, *, lane, attempt, steps):
         scoring=dict(policy=True, execution_errors=True),
     )
     with Session(log, row, transport, car.wiki, meta, lane=lane, attempt=attempt) as s:
+        save_json(s, "task_reference", task.model_dump(mode="json"))
+        states = States(s, lambda: {"car": context_state.get().model_dump(mode="json")})
+        states.start()
         car.policy_evaluator = policy_for(s)
         car.evaluate_policy = True
         car.score_policy_errors = True
@@ -160,7 +161,15 @@ def solve(log, row, transport, metadata, car, *, lane, attempt, steps):
         def execute(name, args):
             require(name not in USER_AS_A_TOOL_ACTION_NAMES, "Unregistered message tool")
             before = len(tool_execution_errors_during_runtime.get())
-            observation = car.step(Action(name=name, kwargs=args), trajectory).observation
+            with states.tool("solver", name):
+                observation = car.step(Action(name=name, kwargs=args), trajectory).observation
+            s.emit(
+                "diagnostic",
+                source="car_tool",
+                name=name,
+                known=name in car.tools_map,
+                errors=len(tool_execution_errors_during_runtime.get()) - before,
+            )
             if (
                 name in car.terminate_tools
                 and name in car.tools_map

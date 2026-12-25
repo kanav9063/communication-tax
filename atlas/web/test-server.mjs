@@ -4,7 +4,7 @@ import {estimate,assigned} from './capacity.js';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {indexRows,pairedStats} from './paired.js';
+import {indexRows,pairedStats,metric} from './paired.js';
 const bucket=new MemoryBucket();
 const fetchApp=(path,options={})=>app.fetch(new Request('https://local.test'+path,options),{BUCKET:bucket});
 const write=(o,more={})=>fetchApp('/api/evidence',{method:'PUT',headers:{'Content-Type':'application/json','X-ComTax-Write':'journal-v1',...more},body:JSON.stringify(o)});
@@ -28,9 +28,14 @@ assert.equal((await fetchApp('/api/cell?lane=study&cell=constructor')).status,40
 const cell='published.gemma.cap10-silent';
 const run=cell+'.001.1';
 const events=structuredClone(d.examples[cell]);
-const sample={run,attempt:1,head:'f'.repeat(64),status:'complete',outcome:1,flags:[],calls:{communicator:2,solver:3,simulator:1},
+const sample={run,attempt:1,origin:{runtime:null,task:null,worker:null,image:null,revision:null,versions:null,customer:null},head:'f'.repeat(64),status:'complete',outcome:1,flags:[],calls:{communicator:2,solver:3,simulator:1},
   tools:2,reasoning:{not_returned:3},usage:{input:72,output:18},ended:'2026-12-25T00:00:00.000000+00:00',count:events.at(-1).seq+1,events,scores:[]};
 const packet={schema:d.schema,plan:d.plan,lane:'pilot',cell,rows:[sample]};
+assert.equal((await write({...packet,lane:'study'})).status,409);
+for(const patch of [{worker:10},{runtime:'some-text'},{revision:'unknown'},{task:'a'.repeat(64)},{customer:'e'.repeat(64)},{raw:'no'}]){
+  const response=await write({...packet,rows:[{...sample,origin:{...sample.origin,...patch}}]});
+  assert.ok([409,422].includes(response.status));
+}
 for(const [x,status] of [[{plan:'old'},409],[{cell:'unknown'},422],[{lane:'fixture'},422],[{rows:[]},422],[{extra:'no'},422]]){
   assert.equal((await write({...packet,...x})).status,status);
 }
@@ -63,6 +68,15 @@ assert.equal(status['study/'+cell],undefined);
 const q='?cell='+cell+'&lane=pilot';
 assert.equal((await read('/api/cell'+q)).rows.length,1);
 assert.deepEqual((await read('/api/trace'+q+'&run='+run+'&attempt=1')),rescored.rows[0]);
+const knownScore={...score,id:'7'.repeat(64),metric:'phone.speed_tests',rubric_hash:d.diagnostics['phone.speed_tests'].rubric_hash,value:0};
+const extend=scores=>write({...packet,rows:[{...sample,scores:[score,...scores]}]});
+assert.equal((await extend([{...knownScore,value:-1}])).status,422);
+assert.equal((await extend([{...knownScore,rubric_hash:'2'.repeat(64)}])).status,422);
+assert.equal((await extend([knownScore,{...knownScore,id:'b'.repeat(64)}])).status,422);
+assert.equal((await extend([knownScore])).status,201);
+const projected=(await read('/api/cell'+q)).rows[0];
+assert.equal(metric(projected,'phone.speed_tests'),0);
+assert.equal(metric(projected,'phone.record_lookups'),null);
 const failure={...sample,count:2,head:'b'.repeat(64),events:[{kind:'failure',seq:1}],run:cell+'.002.1',outcome:null,status:'failure'};
 const retry={...sample,head:'e'.repeat(64),attempt:2,run:failure.run};
 assert.equal((await write({...packet,rows:[retry]})).status,409);

@@ -14,8 +14,8 @@ from comtax.plan import require
 from comtax.scripted_wire import WireScript as Script
 
 
-def one(log, setting, arm):
-    row = row_for(setting + ".gemma." + arm)
+def one(log, setting, arm, model="gemma", script_class=Script):
+    row = row_for(setting + "." + model + "." + arm)
     bank = setting == "bank"
     lookup = (
         call("lookup", "KB_search", query="referral")
@@ -28,7 +28,7 @@ def one(log, setting, arm):
         else ["I cannot send pictures.", [call("phone", "check_status_bar")]]
     )
     customer += ["Thanks.", "###STOP###"]
-    script = Script(
+    script = script_class(
         solver=[[lookup], "Please let me know what you see now.", "Thank you for letting me know."],
         simulator=customer,
         communicator=["What do you see?", "Thanks."],

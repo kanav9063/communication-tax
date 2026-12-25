@@ -66,6 +66,13 @@ def verify(folder, work, all_batches=False):
                 ref["aid"] in report["queue"] and ref["aid"] not in json.dumps(data),
                 "Lost blinding",
             )
+        drift = report["consistency"]
+        require(
+            drift["completed"] == len(spec["runs"])
+            and drift["consistent"]
+            and not drift["differences"],
+            "Unmatched inputs or service versions",
+        )
         reviews = Counter(t["metric"] for t in index.values())
         checks["batches"].append(
             dict(
@@ -76,6 +83,8 @@ def verify(folder, work, all_batches=False):
                 review_required=proof["required"],
                 review_complete=proof["review_complete"],
                 packets=dict(reviews),
+                drift_checked=drift["completed"],
+                differences=len(drift["differences"]),
                 roster=proof["roster"],
             )
         )

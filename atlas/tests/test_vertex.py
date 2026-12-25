@@ -12,7 +12,7 @@ from comtax.forecast import cost
 from comtax.ledger import Ledger, wire
 from comtax.plan import MODELS, STUDY
 from comtax.routing import Session
-from comtax.site import packets, sample
+from comtax.site import packets, public_events, sample
 from comtax.vertex import NAMES, ProviderFailure, Transport, endpoint, parse, target_url
 
 
@@ -296,6 +296,35 @@ class Vertex(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             cost("scout", dict(input=20, output=1, cache_read=2))
+
+    def test_long_unicode_previews(self):
+        question = 'लेख "📲"\n' * 550
+        tx = [dict(kind="user", seq=0, payload={"text": "Hi"})]
+        for i in range(1, 151):
+            if i % 2:
+                tx.append(dict(kind="delivery", seq=i, payload={"edited": True, "text": question}))
+            else:
+                tx.append(
+                    dict(
+                        kind="tool_result",
+                        seq=i,
+                        payload={"actor": "solver", "name": "ask_human", "result": question},
+                    )
+                )
+        result = public_events(tx, True)
+        self.assertEqual(len(result), 151)
+        self.assertTrue(len(wire(result)) <= 600_000)
+        self.assertFalse(result[0]["cut"])
+        self.assertEqual(result[0]["text"], "Hi")
+        for row in result[1:]:
+            prefix = "answer_" if "answer" in row else ""
+            self.assertEqual(row[prefix + "words"], len(question.split()))
+            kept = row["answer" if prefix else "text"]
+            self.assertTrue(row[prefix + "cut"])
+            self.assertTrue(kept and len(kept) < 2400 and question.startswith(kept))
+        self.assertEqual(result, public_events(tx, True))
+        self.assertNotIn("📲".encode(), wire(public_events(tx)))
+        self.assertEqual(tx[1]["payload"]["text"], question)
 
     def test_projection(self):
         v = Transcript(make("maas", "No names here", thought=True))

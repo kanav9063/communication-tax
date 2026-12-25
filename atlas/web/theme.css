@@ -432,3 +432,26 @@ body:has(#detail[open]){overflow:hidden}
 .prior-tool{font-size:.84rem;margin:.35rem 0;color:var(--muted);padding:.22rem .55rem;border-left:2px solid #a0b4b4}
 .prior-tool span{padding-right:.5rem}
 @media(max-width:720px){.reader-comparison.two-readers{grid-template-columns:1fr}.prior-bubble{max-width:98%}.reader-block .filters .pick{width:100%}}
+
+/* The audit decision belongs next to its denominator, even in split views. */
+.batch-table, .scope-table {table-layout:fixed}
+.batch-table th, .batch-table td {white-space:normal;overflow-wrap:anywhere; padding:12px 10px;font-variant-numeric:tabular-nums}
+.batch-table th:first-child {width:23%}
+.batch-table th:nth-child(2){width:17%}
+.batch-table th:nth-child(4){width:11%}
+.batch-table .badge{white-space:normal}
+.batch-table small {font-size:.73rem;white-space:normal}
+.scope-table th:first-child{width:25%}
+@media(max-width:950px){
+ .batch-table, .batch-table tbody {display:block}
+ .batch-table thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .batch-table tbody tr {display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:14px var(--pad);border-top:1px solid var(--line)}
+ .batch-table td,.batch-table tbody th:first-child{display:block;width:auto;border:0;padding:0}
+ .batch-table td:last-child{grid-column:2;grid-row:1;text-align:right}
+ .batch-table td:not(:last-child):before{font-size:.76rem;display:block;color:var(--muted);font-weight:500}
+ .batch-table td:nth-child(2):before{content:"Recorded / planned"}
+ .batch-table td:nth-child(3):before{content:"Pending / required"}
+ .batch-table td:nth-child(4):before{content:"Missing"}
+ .batch-table td:nth-child(5):before{content:"Conflicts / rejected"}
+ .scope-table {min-width:540px}
+}

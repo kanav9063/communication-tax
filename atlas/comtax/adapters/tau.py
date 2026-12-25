@@ -8,8 +8,10 @@ from contextlib import ExitStack
 from functools import lru_cache
 from unittest.mock import patch
 
+from .. import customer
 from ..identity import pin, tau_identity
 from ..ledger import digest
+from ..observations import States, save_json, tau_components
 from ..plan import MODELS, ROOT, STUDY, require
 from ..routing import Session, simulator_view
 
@@ -37,13 +39,13 @@ def bind(row):
         agent="llm_agent",
         llm_agent="openai/" + MODELS[row["model"]]["endpoint"],
         llm_user="openai/" + STUDY["simulator"]["endpoint"],
-        seed=row["seed"],
+        seed=customer.PERSONA_SEED,
         max_steps=100,
         max_errors=10,
         retrieval_config="bm25_grep" if bank else None,
         communicate_scoring=CommunicateScoring(scorer="substring"),
     )
-    o = build_orchestrator(cfg, task, seed=row["seed"])
+    o = build_orchestrator(cfg, task, seed=customer.trial_seed(row))
     kwargs = _build_env_kwargs(cfg, task, language_context=o.call_context.language)
     if row["setting"] == "revised":
         policy = o.agent.domain_policy
@@ -88,6 +90,8 @@ def run(log, row, transport, metadata, *, lane="fixture", attempt=1):
     try:
         orchestrator, task, kwargs = bind(row)
         frozen = pin(row, tau_identity(orchestrator, task))
+        user_binding = customer.record(row)
+        customer.check(row, user_binding, orchestrator.user.system_prompt)
     except Exception as exc:
         # Include failed setup in the denominator even when an environment cannot be built.
         with Session(log, row, transport, "", metadata, lane=lane, attempt=attempt) as s:
@@ -96,6 +100,7 @@ def run(log, row, transport, metadata, *, lane="fixture", attempt=1):
     system = orchestrator.agent.system_prompt
     meta = dict(
         metadata,
+        **user_binding,
         loaded=frozen,
         adapter="tau/1",
         native_task=digest(task.model_dump(mode="json")),
@@ -109,10 +114,17 @@ def run(log, row, transport, metadata, *, lane="fixture", attempt=1):
             or (orchestrator.initial_agent_message or DEFAULT_FIRST_AGENT_MESSAGE).content
         )
         s.greeting(first)
+        save_json(s, "task_reference", task.model_dump(mode="json"))
+        states = States(s, lambda: tau_components(orchestrator.environment))
+        initial = True
         original = orchestrator._execute_tool_calls
         pending = []
 
         def generate(role, **kw):
+            nonlocal initial
+            if initial:
+                states.start()
+                initial = False
             history = [_shape(m) for m in kw["messages"]]
             require(history[0]["role"] == "system", "Missing native system prompt")
             schemas = [t.openai_schema["function"] for t in kw.get("tools") or []]
@@ -126,6 +138,7 @@ def run(log, row, transport, metadata, *, lane="fixture", attempt=1):
                     s.deliver("send/" + str(s.call_count), reply.text)
             else:
                 # τ² supplies original drafts in the flipped transcript. Swap *only* those messages.
+                customer.check(row, user_binding, history[0]["content"])
                 machine = simulator_view(history[0]["content"], s.recipient)
                 require(len(history) == len(machine), "Missing native user turn")
                 sent = [v[1] for v in s.deliveries.values()]
@@ -167,7 +180,8 @@ def run(log, row, transport, metadata, *, lane="fixture", attempt=1):
                     and c.requestor == ("assistant" if role == "solver" else "user"),
                     "Native tool mismatch",
                 )
-                result = original([c])[0]
+                with states.tool("solver" if role == "solver" else "user", name):
+                    result = original([c])[0]
                 results.append(result)
                 s.emit(
                     "native",

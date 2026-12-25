@@ -43,14 +43,18 @@ if(mode==='all'){
     const rows=[],cell=c.cell,example=sample[cell];
     for(let i=1;i<=c.n;i++)for(const r of [1,2]){
       const run=cell+'.'+String(i).padStart(3,'0')+'.'+r;
-      rows.push({...example,run,head:hash('offline/'+run)});
+      const t=d.tasks[c.setting][i-1],hasUser=['published','revised','bank'].includes(c.setting);
+      const origin={runtime:d.runtime,task:d.bindings[c.setting][t],worker:Number(d.blocks[c.setting+'.'+c.model][i-1][r-1]),
+        image:hash('fixture'),revision:'1'.repeat(40),versions:example.origin.versions,
+        customer:hasUser?d.users.subjects[(c.setting==='bank'?'bank':'telecom')+'/'+t].system:null};
+      rows.push({...example,run,origin,head:hash('offline/'+run)});
     }
     for(let i=0;i<rows.length;i+=24){
       const group=rows.slice(i,i+24);
-      assert.equal(await send(main,cell,group),group.length);
+      assert.equal(await send(main,cell,group,'study'),group.length);
       stats.plan+=group.length;
     }
-    const url='?lane=pilot&cell='+cell;
+    const url='?lane=study&cell='+cell;
     const byCell=await read(main,'/api/cell'+url);
     assert.deepEqual(byCell.rows.map(x=>x.run).sort(),rows.map(x=>x.run).sort());
     for(const row of [rows[0],rows.at(-1)]){
@@ -67,7 +71,9 @@ if(mode==='all'){
   assert.equal(expected,d.estimates.planning.count.solver);
   assert.equal(Object.values(all).reduce((a,v)=>a+v.scored,0),expected);
   stats.independent=expected;
-  assert.ok(Object.keys(all).every(k=>k.startsWith('pilot/')));
+  stats.origin_checks=stats.plan;
+  assert.ok(Object.values(all).every(s=>s.receipt?.length===64));
+  assert.ok(Object.keys(all).every(k=>k.startsWith('study/')));
 }
 if(output)writeFileSync(output,JSON.stringify(stats,null,2)+'\n',{flag:'wx'});
 console.log(stats);

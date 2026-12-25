@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from comtax.analysis import attach_metrics
 from comtax.ledger import Ledger
@@ -13,9 +14,12 @@ from comtax.site import _projection
 
 def project(paths, out):
     seen = 0
-    with out.open("x", encoding="utf8") as stream:
-        for path in paths:
-            with Ledger(path) as log:
+    with out.open("x", encoding="utf8") as stream, TemporaryDirectory(dir=out.parent) as tmp:
+        for n_path, path in enumerate(paths):
+            copy = Path(tmp) / (str(n_path) + ".sqlite")
+            with Ledger(path, read_only=True) as source:
+                source.backup(copy)
+            with Ledger(copy) as log:
                 for aid, lane, run, n in log.attempts():
                     require(lane == "fixture" and n == 1, "Scripted cases only")
                     tx = log.trace(aid)

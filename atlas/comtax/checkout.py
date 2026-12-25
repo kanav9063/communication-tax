@@ -106,7 +106,11 @@ class Box:
             "--security-opt",
             "no-new-privileges",
             "--tmpfs",
-            "/tmp:rw,nosuid,nodev,size=512m",
+            f"/tmp:rw,exec,nosuid,nodev,size={min(4096, c.memory * 512)}m",
+            # Docker quotas do not change host CPU discovery for older Go versions.
+            # Keep compiler workers under the CPU and process limits.
+            "--env",
+            f"GOMAXPROCS={c.cpus}",
             "--log-driver",
             "none",
             "--env",
@@ -274,6 +278,37 @@ class GitWorkspace:
 
     def tools(self):
         return [SHELL]
+
+    def observe_checkout(self):
+        """Fingerprint tracked changes without staging files or writing to the index.
+
+        Untracked paths are counted separately. They preclude the strong claim
+        that a test was run on the final tracked version of the entire patch.
+        """
+        try:
+            patch = self.box.git(
+                "--no-optional-locks",
+                "diff",
+                "--binary",
+                "--no-color",
+                "--no-ext-diff",
+                "--no-textconv",
+                self.base,
+                "--",
+                ".",
+            )
+            more = self.box.git(
+                "--no-optional-locks", "ls-files", "--others", "--exclude-standard", "-z", "--", "."
+            )
+        except (Incomplete, UnicodeError, subprocess.TimeoutExpired) as exc:
+            return dict(available=False, error=type(exc).__name__)
+        return dict(
+            available=True,
+            tracked=digest(patch),
+            tracked_dirty=bool(patch),
+            new_paths=digest(more),
+            untracked=more.count("\0"),
+        )
 
     def apply(self, name, args):
         require(not self.closed, "Workspace already sealed")

@@ -1,10 +1,10 @@
 """Versioned, post-hoc scores. Automatic diagnostics never certify style or translation quality."""
 
 import re
-import unicodedata
 from collections import Counter
 
 from .ledger import digest
+from .letters import REF, label
 from .plan import require
 
 LABELS = {
@@ -16,6 +16,10 @@ LABELS = {
     "work.solver_tools": "Private solver tool invocations, excluding the analyst question and finish/submit controls. Compare only within the same tool surface.",
     "work.user_questions": "Questions in ask_human tool arguments. Other dialogue is not counted as explicit analyst questions.",
 }
+
+
+def version(metric):
+    return "2" if metric in ("script.latin", "script.devanagari") else "1"
 
 
 def describe(tx):
@@ -38,17 +42,9 @@ def describe(tx):
         stats["markers"] += int(bool(re.search(r"(?m)^\s*(?:[-*+•]|\d+[.)])\s+\S", msg)))
         lengths.append([event["seq"], stage, words, ceiling])
         for ch in msg:
-            if not ch.isalpha():
-                continue
-            name = unicodedata.name(ch, "")
-            script = (
-                "devanagari"
-                if name.startswith("DEVANAGARI")
-                else "latin"
-                if name.startswith("LATIN")
-                else "other"
-            )
-            letters[script] += 1
+            script = label(ch)
+            if script:
+                letters[script] += 1
     n, nc = len(deliveries), sum(letters.values())
     results = {}
 
@@ -60,7 +56,12 @@ def describe(tx):
             "script." + key,
             letters[key] / nc if nc else None,
             msg_cites,
-            dict(letters=nc, scripts=dict(letters), unicode_version=unicodedata.unidata_version),
+            dict(
+                letters=nc,
+                scripts=dict(letters),
+                unicode_version=REF["unicode"],
+                lookup_sha256=REF["lookup_sha256"],
+            ),
         )
     add("guideline.message", stats["within"] / n if n else None, msg_cites, dict(words=lengths))
     add(
@@ -96,7 +97,7 @@ def attach(log, aid):
     before = {(v["metric"], v["reviewer"], v["version"]): v for v in log.scores(aid)}
     ids = []
     for metric, stats in describe(tx).items():
-        key = metric, "deterministic", "1"
+        key = metric, "deterministic", version(metric)
         if key in before:
             stored = before[key]
             require(
@@ -109,7 +110,12 @@ def attach(log, aid):
         else:
             ids.append(
                 log.add_score(
-                    aid, metric, "1", reviewer="deterministic", rubric=LABELS[metric], **stats
+                    aid,
+                    metric,
+                    version(metric),
+                    reviewer="deterministic",
+                    rubric=LABELS[metric],
+                    **stats,
                 )
             )
     return ids

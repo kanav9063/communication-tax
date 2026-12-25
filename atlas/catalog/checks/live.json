@@ -1,0 +1,80 @@
+{
+  "probes": {
+    "gemma": {
+      "calls": 3,
+      "completed": true,
+      "flags": [],
+      "http": null,
+      "solver_reasoning": [
+        "returned",
+        "returned"
+      ],
+      "tool": true
+    },
+    "haiku": {
+      "calls": 3,
+      "completed": true,
+      "flags": [],
+      "http": null,
+      "solver_reasoning": [
+        "not_returned",
+        "not_returned"
+      ],
+      "tool": true
+    },
+    "maverick": {
+      "calls": 1,
+      "completed": false,
+      "flags": [
+        "incomplete",
+        "unconfirmed_usage"
+      ],
+      "http": 404,
+      "solver_reasoning": [],
+      "tool": false
+    },
+    "neon": {
+      "calls": 3,
+      "completed": true,
+      "flags": [],
+      "http": null,
+      "solver_reasoning": [
+        "summary",
+        "summary"
+      ],
+      "tool": true
+    },
+    "opus": {
+      "calls": 3,
+      "completed": true,
+      "flags": [],
+      "http": null,
+      "solver_reasoning": [
+        "not_returned",
+        "not_returned"
+      ],
+      "tool": true
+    },
+    "scout": {
+      "calls": 1,
+      "completed": false,
+      "flags": [
+        "incomplete",
+        "unconfirmed_usage"
+      ],
+      "http": 404,
+      "solver_reasoning": [],
+      "tool": false
+    },
+    "sonnet": {
+      "calls": 3,
+      "completed": true,
+      "flags": [],
+      "http": null,
+      "solver_reasoning": [],
+      "tool": true
+    }
+  },
+  "state": "Partial",
+  "summary": "Five endpoints passed short synthetic checks. Scout and Maverick returned HTTP 404. The pilot and main study have separate ledgers. Completion of a probe does not certify throughput or every benchmark."
+}

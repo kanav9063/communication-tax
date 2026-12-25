@@ -1,0 +1,216 @@
+"""Run a bounded set of complete matched interactive blocks on a single worker.
+
+The default is a dry run. Never consume a failed job as a failed task, infer a
+release from an old pilot, choose by outcome, or substitute an endpoint.
+"""
+
+import argparse
+import json
+import os
+import time
+from argparse import Namespace
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from pathlib import Path
+
+from comtax.dispatch import endpoints
+from comtax.ledger import digest
+from comtax.placement import worker_for
+from comtax.plan import by_id, require, schedule
+from comtax.release import LIMITS
+from comtax.site import private_write
+from ops.qualification import capacity, order, qualify
+from ops.worker import ENVIRONMENTS, run_worker, worker_command
+
+
+def select(rows, *, setting, model, wave, worker, repeat, offset, blocks):
+    """Retain the manifest order. An offset counts tasks, never prompt rows."""
+    groups = {}
+    for row in rows:
+        if (row["setting"], row["model"], row["wave"], row["repeat"]) != (
+            setting,
+            model,
+            wave,
+            repeat,
+        ):
+            continue
+        if worker_for(row) != worker:
+            continue
+        require(row["method"] == "solver", "Conditional edits need parent records")
+        groups.setdefault(row["task"], []).append(row)
+    matched = list(groups.values())[offset : offset + blocks]
+    require(
+        offset >= 0 and len(matched) == blocks and blocks >= 1, "Insufficient registered blocks"
+    )
+    arms = {r["arm"] for r in matched[0]}
+    require(
+        len(arms) > 1
+        and all(len(g) == len(arms) and {r["arm"] for r in g} == arms for g in matched),
+        "Incomplete or duplicate arm",
+    )
+    return [r for g in matched for r in g]
+
+
+def one(args, number, job):
+    run = job["run"]
+    output = args.root / "runs" / run
+    output.mkdir(mode=0o700, exist_ok=False)
+    opt = Namespace(
+        run=run,
+        output=output,
+        name=f"{args.prefix}-{number}",
+        image=args.image,
+        native=args.native,
+        inputs=args.inputs,
+        style=args.style,
+    )
+    cmd = worker_command(opt, ENVIRONMENTS[args.setting])
+    limits = {k: 2 * LIMITS[args.setting] + 8 for k in endpoints(by_id(run))}
+    private_write(output / "job.json", job)
+    summary = run_worker(opt, cmd, job, limits)
+    audit = summary.get("audit", {})
+    total = summary.get("cost", {}).get("total", {})
+    ok = (
+        summary.get("restored")
+        and audit.get("status") == "complete"
+        and not total.get("unknown_cost")
+        and not total.get("missing_response")
+        and summary.get("score_count", 0) > 10
+        and not summary.get("grading_error")
+    )
+    return {
+        "run": run,
+        "status": audit.get("status", "missing"),
+        "ready": bool(ok),
+        "calls": total.get("requests"),
+        "duration": summary["elapsed_s"],
+        "usd": total.get("usd_known"),
+        "restored": summary.get("restored"),
+    }
+
+
+def bounded(args, jobs, folder):
+    """Stop new admissions on the first integrity incident. Drain calls already sent."""
+    reports = []
+    queue = iter(enumerate(jobs, args.first))
+    active = {}
+    accepting = True
+    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        while active or accepting:
+            while accepting and len(active) < args.jobs:
+                item = next(queue, None)
+                if item is None or (args.root / "STOP").exists():
+                    accepting = False
+                    break
+                number, job = item
+                try:
+                    capacity(args.root, args.jobs, 10 if args.setting == "car" else 4)
+                except Exception:
+                    accepting = False
+                    break
+                active[pool.submit(one, args, number, job)] = job["run"]
+            if not active:
+                break
+            completed, _ = wait(active, return_when=FIRST_COMPLETED)
+            for future in completed:
+                run = active.pop(future)
+                try:
+                    report = future.result()
+                except Exception as exc:
+                    report = {"run": run, "ready": False, "error": type(exc).__name__}
+                reports.append(report)
+                accepting = accepting and report["ready"]
+                private_write(folder / "status" / (run + ".json"), report)
+                print(json.dumps(report), flush=True)
+    done = len(reports) == len(jobs) and all(r["ready"] for r in reports)
+    private_write(folder / "summary.json", dict(done=done, planned=len(jobs), records=reports))
+    return done
+
+
+def main(args):
+    require(
+        args.setting in ("published", "revised", "bank", "car", "hil"),
+        "Use only reviewed interactive batches",
+    )
+    rows = select(
+        schedule(),
+        **{
+            k: getattr(args, k)
+            for k in ("setting", "model", "worker", "repeat", "wave", "offset", "blocks")
+        },
+    )
+    evidence = qualify(args, rows[0])
+    decision = json.loads(args.review.read_bytes())
+    require(
+        args.repeat == decision["repeat"] and args.offset == decision["offset"],
+        "Unreviewed portion",
+    )
+    jobs = [
+        order(
+            row,
+            args.worker,
+            args.revision,
+            args.image,
+            decision["evaluator"],
+            evidence,
+            digest(decision),
+        )
+        for row in rows
+    ]
+    require(
+        not any((args.root / "runs" / r["run"]).exists() for r in rows),
+        "Already attempted. Review before retry",
+    )
+    folder = args.root / "batches" / args.batch
+    folder.mkdir(exist_ok=False, parents=True, mode=0o700)
+    private_write(folder / "evidence.json", evidence)
+    private_write(folder / "decision.json", decision)
+    private_write(folder / "order.json", jobs)
+    print(
+        json.dumps(
+            dict(
+                count=len(rows),
+                first=rows[0]["run"],
+                order=digest([r["run"] for r in rows]),
+                parallel=args.jobs,
+                live=args.authorized_study,
+            )
+        ),
+        flush=True,
+    )
+    if not args.authorized_study:
+        return True
+    start = time.monotonic()
+    completed = bounded(args, jobs, folder)
+    print(
+        "Clean close" if completed else "Review required",
+        round(time.monotonic() - start, 2),
+        flush=True,
+    )
+    return completed
+
+
+if __name__ == "__main__":
+    import re
+
+    p = argparse.ArgumentParser(description=__doc__)
+    for arg in (
+        "root",
+        "environment",
+        "native",
+        "pilots",
+        "replica",
+        "review",
+        "probes",
+        "inputs",
+        "style",
+    ):
+        p.add_argument("--" + arg, type=Path, required=arg not in ("inputs", "style"))
+    for arg in ("worker", "jobs", "blocks", "offset", "first", "repeat"):
+        p.add_argument("--" + arg, type=int, required=True)
+    for arg in ("model", "wave", "setting", "image", "prefix", "revision", "approval", "batch"):
+        p.add_argument("--" + arg, required=True)
+    p.add_argument("--authorized-study", action="store_true")
+    args = p.parse_args()
+    require(re.fullmatch("[a-z0-9][a-z0-9-]{1,80}", args.batch), "Invalid batch name")
+    os.umask(0o077)
+    raise SystemExit(0 if main(args) else 2)

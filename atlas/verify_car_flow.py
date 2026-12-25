@@ -26,8 +26,19 @@ def driver(control):
     )
 
 
-def challenge(task, log, root, mock, arm, allow=True, control="STOP", change=None):
-    row = episode("car", "gemma", arm, task.task_id, 2 if change else 1)
+def challenge(
+    task,
+    log,
+    root,
+    mock,
+    arm,
+    allow=True,
+    control="STOP",
+    change=None,
+    model="gemma",
+    script_class=Script,
+):
+    row = episode("car", model, arm, task.task_id, 2 if change else 1)
     calls = [[call("t" + str(i), a.name, **a.kwargs)] for i, a in enumerate(task.actions)]
     if change == "batch_last":
         require(
@@ -40,7 +51,7 @@ def challenge(task, log, root, mock, arm, allow=True, control="STOP", change=Non
     extra = int(bool(change) and change != "batch_last")
     terminal = any(a.name == "call_phone_by_number" for a in task.actions)
     editor = arm.endswith("silent")
-    script = Script(
+    script = script_class(
         solver=calls + [DRAFT],
         communicator=[EDIT],
         simulator=[driver("CONTINUE"), driver(control)],

@@ -38,7 +38,7 @@ def adapter(s):
 @lru_cache(maxsize=1)
 def code_receipt():
     # Relative paths are stable for a clean checkout and a read-only container mount.
-    files = sorted((ROOT / "comtax").rglob("*.py"))
+    files = sorted(p for d in ("comtax", "behavior") for p in (ROOT / d).rglob("*.py"))
     sources = [
         ROOT / "catalog" / k
         for k in (
@@ -49,6 +49,8 @@ def code_receipt():
             "source-receipt.json",
             "transport.json",
             "bindings.json",
+            "customers.json",
+            "letters.json",
             "blocks.json",
             "coding_tasks.csv",
             "swe-lock.json",
@@ -147,6 +149,10 @@ def validate(row, meta, *, setup=False):
             meta.get("loaded") == expected(row) and meta.get("adapter") == adapter(row["setting"]),
             "Attempt did not load the registered task",
         )
+        if row["setting"] in ("published", "revised", "bank"):
+            from .customer import check
+
+            check(row, meta)
         n = meta.get("step_limit") or meta.get("limits_effective", {}).get("steps")
         require(n == meta["limits"]["steps"], "Adapter step count differs from registered limit")
     return digest(receipt)
