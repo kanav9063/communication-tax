@@ -1,0 +1,186 @@
+{
+  "cases": [
+    {
+      "arm": "cap10-silent",
+      "calls": {
+        "communicator": 2,
+        "simulator": 4,
+        "solver": 3
+      },
+      "n_messages": 2,
+      "setting": "published",
+      "tools": 2
+    },
+    {
+      "arm": "base",
+      "calls": {
+        "simulator": 4,
+        "solver": 3
+      },
+      "n_messages": 2,
+      "setting": "revised",
+      "tools": 2
+    },
+    {
+      "arm": "cap10",
+      "calls": {
+        "simulator": 4,
+        "solver": 3
+      },
+      "n_messages": 2,
+      "setting": "revised",
+      "tools": 2
+    },
+    {
+      "arm": "cap10-silent",
+      "calls": {
+        "communicator": 2,
+        "simulator": 4,
+        "solver": 3
+      },
+      "n_messages": 2,
+      "setting": "revised",
+      "tools": 2
+    },
+    {
+      "arm": "plain-silent",
+      "calls": {
+        "communicator": 2,
+        "simulator": 4,
+        "solver": 3
+      },
+      "n_messages": 2,
+      "setting": "revised",
+      "tools": 2
+    },
+    {
+      "arm": "anth100-silent",
+      "calls": {
+        "communicator": 2,
+        "simulator": 4,
+        "solver": 3
+      },
+      "n_messages": 2,
+      "setting": "revised",
+      "tools": 2
+    },
+    {
+      "arm": "base",
+      "calls": {
+        "simulator": 3,
+        "solver": 3
+      },
+      "n_messages": 2,
+      "setting": "bank",
+      "tools": 1
+    },
+    {
+      "arm": "cap10",
+      "calls": {
+        "simulator": 3,
+        "solver": 3
+      },
+      "n_messages": 2,
+      "setting": "bank",
+      "tools": 1
+    },
+    {
+      "arm": "cap10-silent",
+      "calls": {
+        "communicator": 2,
+        "simulator": 3,
+        "solver": 3
+      },
+      "n_messages": 2,
+      "setting": "bank",
+      "tools": 1
+    },
+    {
+      "arm": "plain-silent",
+      "calls": {
+        "communicator": 2,
+        "simulator": 3,
+        "solver": 3
+      },
+      "n_messages": 2,
+      "setting": "bank",
+      "tools": 1
+    },
+    {
+      "arm": "anth100-silent",
+      "calls": {
+        "communicator": 2,
+        "simulator": 3,
+        "solver": 3
+      },
+      "n_messages": 2,
+      "setting": "bank",
+      "tools": 1
+    },
+    {
+      "arm": "base",
+      "calls": {
+        "simulator": 4,
+        "solver": 3
+      },
+      "n_messages": 2,
+      "setting": "published",
+      "tools": 2
+    },
+    {
+      "arm": "cap10",
+      "calls": {
+        "simulator": 4,
+        "solver": 3
+      },
+      "n_messages": 2,
+      "setting": "published",
+      "tools": 2
+    },
+    {
+      "arm": "cap10-told",
+      "calls": {
+        "communicator": 2,
+        "simulator": 4,
+        "solver": 3
+      },
+      "n_messages": 2,
+      "setting": "published",
+      "tools": 2
+    },
+    {
+      "arm": "cap10-sham",
+      "calls": {
+        "simulator": 4,
+        "solver": 3
+      },
+      "n_messages": 2,
+      "setting": "published",
+      "tools": 2
+    },
+    {
+      "arm": "plain-silent",
+      "calls": {
+        "communicator": 2,
+        "simulator": 4,
+        "solver": 3
+      },
+      "n_messages": 2,
+      "setting": "published",
+      "tools": 2
+    },
+    {
+      "arm": "anth100-silent",
+      "calls": {
+        "communicator": 2,
+        "simulator": 4,
+        "solver": 3
+      },
+      "n_messages": 2,
+      "setting": "published",
+      "tools": 2
+    }
+  ],
+  "external_calls": 0,
+  "n": 17
+}

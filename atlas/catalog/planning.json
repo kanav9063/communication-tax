@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-25",
+  "currency": "USD",
+  "units": "per million tokens, online inference",
+  "service": {"sonnet":{"name":"Sonnet 5.5","input":2,"output":10,"read":0.1,"write":2.5}},
+  "history": {
+    "cohort":"Archived Gemma and Sonnet, 16 conditions, four trials on 154 Telecom tasks",
+    "episodes":9856, "solverInput":148694, "solverOutput":10350, "userInput":137181, "userOutput":1140,
+    "userHit":0.926, "solverCalls":170487, "userCalls":192933, "editorCalls":39792,
+    "failures":173, "allCalls":403385,
+    "codeProxy":"An earlier 2,160-run LiveCodeBench slice averaged 733 seconds, 376,820 input and 21,055 output tokens. Repository repair is a different workload."
+  },
+  "knobs":{
+    "minutes":20,"seconds":150,"editSeconds":2,"carStartup":18,
+    "util":0.75,"reserve":0.15,"hit":0.8,"solverHit":0.4,"haikuLong":0,
+    "scale":1,"auditFraction":0,"targetHours":96,"hourly":0,"storagePrice":0,
+    "rpm":0,"tpm":0,"overhead":4,"rounds":2
+  },
+  "limits":{"hostGB":16,"reserveGB":40,"reserveDisk":500,"carGB":6,"maxCores":80},
+  "resources":[
+    {"worker":2,"cores":88,"ram":346,"disk":1187,"code":32,"other":16,"codeGB":6,"otherGB":3},
+    {"worker":3,"cores":88,"ram":346,"disk":1415,"code":32,"other":16,"codeGB":6,"otherGB":3},
+    {"worker":4,"cores":88,"ram":173,"disk":825,"code":18,"other":20,"codeGB":4,"otherGB":2},
+    {"worker":5,"cores":88,"ram":173,"disk":866,"code":18,"other":20,"codeGB":4,"otherGB":2}
+  ],
+  "jobs": {
+    "standard":{"input":150000,"output":10500,"requests":18,"edits":10,"sizeMB":1.25},
+    "repository":{"input":600000,"output":30000,"requests":45,"edits":5,"sizeMB":6},
+    "simulator":{"input":137181,"output":1140,"requests":20},
+    "interactiveCode":{"input":45000,"output":1400,"requests":5},
+    "answerJudge":{"input":12000,"output":500,"requests":4},
+    "carPolicy":{"input":20000,"output":1200,"requests":3},
+    "editor":{"input":450,"output":65,"requests":1},
+    "review":{"input":12000,"output":450,"requests":1}
+  },
+  "scenarios":{
+    "fast":{"minutes":12,"seconds":110,"editSeconds":1,"util":0.82,"reserve":0.08,"hit":0.926,"solverHit":0.65,"scale":0.80,"overhead":3},
+    "planning":{},
+    "slow":{"minutes":40,"seconds":260,"editSeconds":4,"util":0.6,"reserve":0.25,"hit":0,"solverHit":0,"scale":1.6,"overhead":8,"haikuLong":0.2}
+  }
+}

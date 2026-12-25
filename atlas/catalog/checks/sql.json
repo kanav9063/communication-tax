@@ -1,0 +1,12 @@
+{
+  "counts": {
+    "empty": 60,
+    "missing_db": 30,
+    "reference": 60,
+    "wrong": 60
+  },
+  "files": "2d67fa73099319fba51a8c840940a5e3616149f853dd99f8bcbd5ef08ed9bb82",
+  "grader": "5b903ca1e06e50adc3d7c6bd932f9f050cb02b8ea24da860b6ff6cf969357d37",
+  "pair_count": 30,
+  "unexpected": []
+}

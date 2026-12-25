@@ -1,0 +1,50 @@
+{
+  "archived_silent": {
+    "ambiguous_draft": 0,
+    "assistant_payloads": 11111,
+    "delivered_over_ten": 426,
+    "drafts": 6542,
+    "edited_greeting": 616,
+    "empty_generated": 0,
+    "episodes_no_generation": 0,
+    "episodes_within_ten": 336,
+    "fixed_greetings": 616,
+    "generated_deliveries": 5926,
+    "generated_over_ten": 426,
+    "generated_words": 53706,
+    "length_agreement": 616,
+    "mismatches": [],
+    "missing_delivery": 0,
+    "mixed_text_and_tool": 245,
+    "n": 616,
+    "over_ten_greetings": 0,
+    "strict_native_agreement": 616,
+    "success_and_within_ten": 148,
+    "success_outside_ten": 190,
+    "successes": 338,
+    "view_events": 12266,
+    "with_reasoning": 11101
+  },
+  "bank": {
+    "excluded": "task_102",
+    "excluded_basis": [
+      "DB",
+      "NL_ASSERTION"
+    ],
+    "included_basis": {
+      "ACTION": 9,
+      "DB": 87
+    },
+    "initialized": 97,
+    "policy_search_repeated": true,
+    "reference_exceptions": {},
+    "search_digest": "94892598537bab7215e9386a8684f43e3f357d9cc7c5d2a41b88791c9ba4de64"
+  },
+  "telecom": {
+    "empty_passes": 0,
+    "manual": "22ff0e9c6c1e694801d638c068c449eea0ffaf25a074c9cefbf5efbd8b2ea3b8",
+    "paired_resets": 154,
+    "revised": "5388766b743cef38dad9a2cfc9afdc1be4127745f13792cd8f19c0462390f8a7",
+    "states": "261b0357a67de06264a593a2740a554962d84749933c116c42aabd496a4acea0"
+  }
+}

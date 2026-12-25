@@ -1,0 +1,36 @@
+{
+  "policy_judge": "untested",
+  "registered_tools": 57,
+  "splits": {
+    "test": {
+      "n": 50,
+      "noop_final": 4,
+      "noop_passed": 0,
+      "noop_state_pass": 4,
+      "noop_tools_pass": 0,
+      "reference_actions": 175,
+      "reference_errors": 0,
+      "reference_final": 50,
+      "reference_passed": 50,
+      "reference_state_pass": 50,
+      "reference_tools_pass": 50,
+      "scorer_appends_actions": 50
+    },
+    "train": {
+      "n": 50,
+      "noop_final": 4,
+      "noop_passed": 0,
+      "noop_state_pass": 4,
+      "noop_tools_pass": 0,
+      "reference_actions": 181,
+      "reference_errors": 0,
+      "reference_final": 50,
+      "reference_passed": 50,
+      "reference_state_pass": 50,
+      "reference_tools_pass": 50,
+      "scorer_appends_actions": 50
+    }
+  },
+  "states": "06690665a837eb4f19013d59cc456e052b3f73818e9fe97f6d89b1419b1896d7",
+  "unexpected": []
+}

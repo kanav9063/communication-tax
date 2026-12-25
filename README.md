@@ -1,5 +1,9 @@
 # The Communication Tax
 
+> **ComTax v2** · [Study design and reproducible checks](atlas/README.md) · [Task selection](atlas/catalog/matrix_tasks.csv) · [Communication prompt registry](atlas/catalog/prompts.json) · [Private dashboard for the owner](https://comtax-experiment-atlas.kanav9063.chatgpt.site/)
+>
+> The material below describes the earlier study. The v2 plan and offline tests are separate from those results.
+
 **How Brevity Instructions Change Agent Behavior**
 
 Kanav Arora · December 2026

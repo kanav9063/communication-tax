@@ -1,0 +1,63 @@
+# ComTax v2
+
+**Can we change how an agent communicates without changing how it does the work?**
+
+A support agent can ask the customer a question or inspect the account with a tool. A request for a shorter reply could change either choice. We vary who receives the writing instruction, record both sides of each conversation, and grade the task and the communication separately.
+
+[Design](docs/design.md) · [Evidence and review](docs/evidence.md) · [Environment checks](docs/environments.md) · [Capacity](docs/capacity.md) · [Owner dashboard](https://comtax-experiment-atlas.kanav9063.chatgpt.site/)
+
+## What this branch contains
+
+This is an evaluation plan, a testable implementation and a set of verification records. The plan covers **476 distinct problems** represented by **750 task–setting rows**. There are six solvers, two repeats and 570 combinations of setting, solver and instruction. The design deliberately varies model and prompt coverage by wave. The [registry](catalog/study.json) and [task list](catalog/matrix_tasks.csv) specify the denominator before scoring.
+
+| Wave | Scope | Independent solves | Edits of an existing answer |
+|---|---|---:|---:|
+| P0 | Gemma and Haiku, ten settings, six writing targets and two baselines. Five extra notice controls on published Telecom. | 40,976 | 4,104 |
+| P1 | Four additional solvers on published Telecom | 17,248 | 0 |
+| P2 | Four settings, two solvers, fourteen additional writing targets | 36,008 | 2,520 |
+| **Planned** | **100,856 records** | **94,232** | **6,624** |
+
+A derived edit has no independent task grade. For example, rewriting the final explanation after a patch has been submitted cannot affect the tests. The full-size [offline rehearsal](catalog/checks/load.json) uses scripts, so its task grades must never be reported as model performance. The dashboard keeps historical data, fixtures, pilots and the v2 study separate.
+
+## Run one case without credentials
+
+Use a clean checkout with Python 3.11 or 3.12. The core checks use the standard library. Set a fresh output directory outside Git. The commands below make no model calls.
+
+```sh
+cd atlas
+umask 077
+export PYTHONDONTWRITEBYTECODE=1
+out="$(mktemp -d)"
+python3 first_case.py "$out/one.sqlite"
+python3 -m comtax.plan "$out/plan"
+python3 -m unittest discover -s tests
+python3 -m comtax.fixture "$out/routes"
+python3 -m comtax.forecast > "$out/scenarios.json"
+```
+
+The first case sends a 15-word scripted draft through the Silent route. The recipient receives 10 words, the original draft remains available to the solver, and the audit reopens the journal and checks its contents. The routing test exercises one example per cell and verifies a restored copy. Keep the output directory private.
+
+## Explore the dashboard locally
+
+Use Node.js 22 or newer. The local preview keeps its data in process memory. It starts with the registered plan and scripted examples. Private records and hosting credentials are excluded from this branch.
+
+```sh
+python3 -m comtax.site catalog web/data.json
+node web/build.mjs
+node web/test-server.mjs
+node web/preview.mjs
+```
+
+Open <http://127.0.0.1:4173>. Inspect the task roster, [prompt registry](catalog/prompts.json), routing diagram and budget. Select the evidence view to compare matched runs. The hosted version reads a private object store and refreshes when approved evidence is mirrored. Deployments and paid provider calls are separate operator actions.
+
+One optional plain-language skill is private. Its two routes have a visible placeholder and [locked hashes](catalog/style-lock.json) in this checkout. An authorized operator can set `COMTAX_STYLE_FILE` to the original UTF-8 instruction file before building the private dashboard or running those routes. The program checks the content hash. A placeholder works in offline fixtures only. All other prompt text is included.
+
+## Read the verification records
+
+- [Protocol](docs/design.md) explains what changes in each comparison and which conclusions each contrast supports.
+- [Snapshots and scores](docs/evidence.md) covers retries, missing data, retained provider fields, later annotations and the review queue.
+- [Environment checks](docs/environments.md) distinguishes real task loading and native evaluation from scripted model answers. Official repository execution requires separate image checks.
+- [Planning assumptions](docs/capacity.md) explains how to recompute wall time, API spend and storage. A placement file never reserves a machine.
+- The [earlier release](https://github.com/kanav9063/communication-tax/tree/5f0739cac72386b4284933d6da62a22a75c01707) contains the original results. Nothing in this branch retroactively changes that protocol.
+
+Public files include code, prompt templates, identifiers, checksums and aggregate verification receipts. Obtain third-party tasks, environments and models separately under their own terms. Keep real journals, benchmark contents, prompts populated with user data, patches, judge notes, returned reasoning and credentials outside this repository.

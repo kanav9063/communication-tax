@@ -1,0 +1,43 @@
+{
+  "kind": "scripted Python fixture",
+  "native_swe_runs": 0,
+  "runs": {
+    "bad_patch": {
+      "patch": "8d08c7c5b3aecd6698c4642fca6983579ce3f73892b551556541f6c12145e153",
+      "status": "apply_failed",
+      "tests": null
+    },
+    "fix": {
+      "patch": "6fb4bb25ae143bd1381c9c4ffba05ab054b7a232c52d7cef546d3687b78acc17",
+      "status": "success",
+      "tests": {
+        "regression": true,
+        "target": true
+      }
+    },
+    "incomplete": {
+      "patch": "e3b4947a44dcc1e41ddc487a1b09735434f5958f86c5678baad63441fe5fcf46",
+      "status": "tests_failed",
+      "tests": {
+        "regression": true,
+        "target": false
+      }
+    },
+    "original": {
+      "patch": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126",
+      "status": "tests_failed",
+      "tests": {
+        "regression": true,
+        "target": false
+      }
+    },
+    "regression": {
+      "patch": "6b5a8234188a5fdde0806385595dbd997cf13a9360eb6d8cd9ee780cfaedafac",
+      "status": "tests_failed",
+      "tests": {
+        "regression": false,
+        "target": true
+      }
+    }
+  }
+}

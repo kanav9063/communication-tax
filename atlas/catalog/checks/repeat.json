@@ -1,0 +1,53 @@
+{
+  "groups": [
+    {
+      "cgroup_max": 3221225472,
+      "cgroup_peak": 338833408,
+      "cpu_s": 35.063,
+      "flow": "tau",
+      "identity": "0d5a5b14be610d84a2d910beb0723f85a0bdba2a94ff6c06fc173b7b5a3d0c34",
+      "ok": true,
+      "python": "3.12.15",
+      "rss_kib": 366256,
+      "script": "verify_tau_flow.py",
+      "wall_s": 35.484
+    },
+    {
+      "cgroup_max": 10737418240,
+      "cgroup_peak": 3507339264,
+      "cpu_s": 47.602,
+      "flow": "car",
+      "identity": "d62e1720c449a6df84368ef074a843c6ac82531cff14485ad41a7ea8248398d7",
+      "ok": true,
+      "python": "3.11.17",
+      "rss_kib": 3414944,
+      "script": "verify_car_flow.py",
+      "wall_s": 53.1
+    },
+    {
+      "cgroup_max": 10737418240,
+      "cgroup_peak": 109350912,
+      "cpu_s": 183.613,
+      "flow": "sql",
+      "identity": "91b8ac94d894a838e1e3b65eaa8e84115b4621a31da25c2870ed2ef9475ec1eb",
+      "ok": true,
+      "python": "3.11.17",
+      "rss_kib": 156228,
+      "script": "verify_sql_flow.py",
+      "wall_s": 185.54
+    },
+    {
+      "cgroup_max": 3221225472,
+      "cgroup_peak": 122114048,
+      "cpu_s": 10.078,
+      "flow": "repo",
+      "identity": "413385558b1813c484ba6125a8710008bf4c5a3ceb2c74154fde3f2f26b385f9",
+      "ok": true,
+      "python": "3.11.2",
+      "rss_kib": 130832,
+      "script": "verify_repo_flow.py",
+      "wall_s": 15.811
+    }
+  ],
+  "scope": "Fresh container replay after the portable SQL input check. The ten settings matched all original scripted outcomes. No provider calls."
+}

@@ -1,0 +1,12 @@
+{
+  "blobs": "709706e0947fdecbc2abfaa4495d368aaad41fb30c5528942d48e219d4fa0207",
+  "copied_shards": 8,
+  "records": {
+    "attempts": 570,
+    "events": 11902,
+    "scores": 1710,
+    "sealed": 570,
+    "unique_artifacts": 8
+  },
+  "scope": "Small fixture set. Worker snapshot, copy to coordinator, worker replay from copy."
+}

@@ -1,0 +1,15 @@
+{
+  "counts": {
+    "attempts": 558,
+    "derived": 141,
+    "dialogue": 135,
+    "dialogue_turns": 135,
+    "opening": 135,
+    "pro": 153,
+    "tool_events": 1668,
+    "verified": 135
+  },
+  "native_repository_runs": 0,
+  "real_solver_calls": 0,
+  "scope": "Pinned openings, persona and evaluation selectors. Synthetic workspaces, patches and statuses."
+}

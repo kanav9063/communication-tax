@@ -1,0 +1,13 @@
+{
+  "counts": {
+    "clarifications": 90,
+    "denials": 90,
+    "hil": 90,
+    "reference_pass": 90,
+    "sql": 30,
+    "wrong_rejected": 30
+  },
+  "identity": "1152ba31fe5a5cc4e0aa59c8aa5ed7f29c3f3087cf26faf82e6c576b3b360d72",
+  "model_calls": 0,
+  "runs": 120
+}

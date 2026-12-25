@@ -1,0 +1,15 @@
+{
+  "counts": {
+    "issues": 45,
+    "native_status_maps": 224,
+    "regression_tests": 7482,
+    "routing_rejections": 630,
+    "scorer_rejections": 270,
+    "target_tests": 132,
+    "views": 135
+  },
+  "grader": "swebench 4.1.0",
+  "native_repository_runs": 0,
+  "scope": "Real Verified test identities with synthetic outcomes. No repository tests executed.",
+  "tests_digest": "85dbbf70b3c76ff3f5793290352dda61a8985f2b6655c521ffcf67ac5777b85c"
+}

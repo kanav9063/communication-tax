@@ -1,0 +1,105 @@
+# What has been verified
+
+The core test suite and local dashboard build use this checkout alone. Native integration checks require separately obtained benchmark materials. Keep benchmark data, reference solutions, messages and credentials off the public branch. Run evaluators in resource-limited, disposable environments with networking disabled. A test that uses a scripted participant checks the adapter, even when the grader is real.
+
+## Ten passes through the experiment
+
+| Pass | Evidence | What would stop a release |
+|---|---|---|
+| 1. Match the tasks | [Original input digests](../catalog/source-receipt.json), [task identifiers](../catalog/matrix_tasks.csv) and [runtime versions](../catalog/checks/environment.json) | Different issue, revision, manual, tests, persona or database |
+| 2. Load both sides | [750 input pairs](../catalog/checks/bindings.json) from Gemma baseline repeat 1 and Haiku Silent Cap10 repeat 2, before any inference | A model or writing condition changes the initial task |
+| 3. Check prompt routing | [570 scripted cases](../catalog/checks/routes.json) and [repeated integrations](../catalog/checks/repeat.json) | Edited actions, missing drafts, an unedited fallback, or an incorrect history |
+| 4. Reset and grade Telecom and Banking | [Native resets](../catalog/checks/tau.json) and [17 scripted paths](../catalog/checks/tau-flow.json) | An empty Telecom repair passes, the revised manual changes starting state or a bank reference action errors |
+| 5. Check CAR | [State](../catalog/checks/car.json) and [policy](../catalog/checks/car-flow.json) separately | A working vehicle state masks a policy violation, a malformed driver response escapes or the policy grader fails |
+| 6. Check SQL | [Grading](../catalog/checks/sql.json), [question routing](../catalog/checks/channels.json), [120 scripted episodes](../catalog/checks/sql-flow.json) and [portability](../catalog/checks/portable.json) | A missing database counts as a wrong answer or a clarification leaks the answer key |
+| 7. Inspect coding inputs and grades | [Verified](../catalog/checks/swe.json), [Pro](../catalog/checks/pro.json), [real parser commands](../catalog/checks/parse.json), [Pro parsers](../catalog/checks/pro-parse.json), [checkout](../catalog/checks/checkout.json) and [558 paths](../catalog/checks/repo-flow.json) | An empty report passes, a patch runs against the wrong commit, or an official repository has not passed its independent image check |
+| 8. Interrupt, copy and recover | [Full scripted rehearsal](../catalog/checks/load.json) and [off-host round trip](../catalog/checks/replica.json) | A score loses its source head, an interrupted request disappears or a restored record changes |
+| 9. Rebuild the batch and dashboard | [Eight complete fixture batches](../catalog/checks/review.json) and [projection](../catalog/checks/projection.json) | Duplicate shards, missing runs, unblinded packets or unresolved reviews |
+| 10. Check launch capacity | [Placement](../catalog/checks/placement.json), [timelines](../catalog/checks/timeline.json), endpoint and native pilot receipts | No confirmed access, stable grader, capacity, independent replica or approval |
+
+Passing the offline checks does not clear the last gate. Do not start a study batch on the strength of a synthetic answer.
+
+## Repeat the public checks
+
+Run from `atlas` with the [temporary output directory](../README.md#run-one-case-without-credentials). Use a clean destination for every execution.
+
+```sh
+python3 verify_load.py "$out/small" --scope one
+python3 verify_load.py "$out/cells" --scope cells --shards 2 --workers 4
+```
+
+The optional full rehearsal uses several GiB of private disk, including the restored copies. The test below partitions records as if there were four workers. All processes run locally.
+
+```sh
+python3 verify_load.py "$out/load" --scope all --shards 4 --workers 12
+python3 verify_review.py "$out/load" "$out/all-batches" --all
+```
+
+The second command removes one shard from an input list and duplicates one in another list. It leaves source files untouched. It also checks that the script cannot complete a human review.
+
+## Bring your own benchmark snapshots
+
+Use the upstream IDs in [study.json](../catalog/study.json). Separate Python environments are intentional. The [environment receipt](../catalog/checks/environment.json) records platform, selected package versions, code tree fingerprints and a separate digest for CAR mock data. The checks compare the versions used in this study. A changed upstream package needs independent revalidation.
+
+Place the following items under a read-only directory referenced by `$inputs`. The directory labels below are local conventions. Do not upload this directory.
+
+| Local item | Upstream source |
+|---|---|
+| `tau2-bench/data/tau2/domains/` | [τ² at c06b07d](https://github.com/sierra-research/tau2-bench/tree/c06b07dd7c4d4ec61ba6ff9bcdf0b15dd7ef36d4). Include Telecom and banking_knowledge, both combined and per-task files. Set the native loader to the same checkout. |
+| `base_train.jsonl`, `base_test.jsonl` | [CAR Base data](https://huggingface.co/datasets/johanneskirmayr/car-bench-dataset/tree/1fcf24ad802c42e04a0d8fe05b5ca0d481a4e7af). Keep `mock_data` in a dedicated read-only directory referenced by `$mock`. Use [CAR code ce6dc9d](https://github.com/CAR-bench/car-bench/tree/ce6dc9d08f4ff81eb4c1a5c317aff25112ee950b) at `$car`. |
+| `hil-bench/hil_bench/` and `tasks/sql_tasks/` | [HiL-Bench](https://github.com/hilbenchauthors/hil-bench/tree/c5a656e41b5c50917686f9df8e4c72152bf27ba9). Use `instances.json` or `instances_all_light.json` and individual task directories with SQLite, table descriptions and blocker registries. The loader selects 30 IDs and verifies every field after normalizing only directory prefixes. |
+| `verified.parquet`, `dialogue.parquet` | [SWE-bench Verified](https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified/tree/c104f840cc67f8b6eec6f759ebc8b2693d585d4a) and [the matching dialogue dataset](https://huggingface.co/datasets/Brendan/SWE-Bench_Dialogue/tree/88f083e830d9cd48e19470aa887a9df2914d3547). Use the original shards without re-encoding. |
+| `dialogue-templates/user_system_template.txt` and `swebench/harness/` | [Dialogue-SWEBench template](https://github.com/jlab-nlp/dialogue_swe_bench/tree/8adb0f4131374254a41769973a7b6016b277550a) and SWE-bench 4.1.0. The [`swe_eval`](../comtax/swe_eval.py) loader verifies the relevant harness source files. |
+| `hard51.txt` and `pro-snapshot/` | [Pro V2](https://github.com/scaleapi/SWE-bench_Pro-os/tree/66f92766bba642462d4bbe5479e83f91f9211862/v2). Copy the HARD-51 ID file to `hard51.txt`. Materialize `hard51_ids.txt` and the selected task directories in `pro-snapshot/` using the [checksums](../catalog/pro-v2.sha256). |
+
+The local Simple English skill is a separate protected input. The public [template](../catalog/prompts.json) contains a conspicuous placeholder for its Direct and Silent forms. Supply `COMTAX_STYLE_FILE` pointing to the exact skill body outside the checkout to use those two forms. [The lock](../catalog/style-lock.json) checks the body, length and materialized prompt digests. The full instructions are present on the owner's private site. The public fixture tests the route with the placeholder, and pilot or study dispatch refuses the placeholder. See [attribution and licenses](../../docs/sources.md) for Caveman and the original materials.
+
+## Native checks by environment
+
+Use a separate process and pinned dependencies for each group. The input, project and mock data directories are read-only. None of the commands below should require provider credentials.
+
+```sh
+# Source inventory and coding harness. Use Polars, Jinja2 and unidiff.
+python3 verify_sources.py "$inputs"
+python3 verify_bindings.py repo "$inputs"
+python3 verify_swe.py "$inputs" 0 "$out/swe.json"
+python3 verify_parsers.py "$inputs" "$out/parsers.json" --all
+python3 verify_pro.py "$inputs/pro-snapshot" 0 "$out/pro.json"
+python3 verify_pro_parsers.py "$inputs/pro-snapshot" 0 "$out/pro-parsers.json"
+python3 verify_repo_flow.py "$inputs" "$out/repositories.sqlite" 0 "$out/repositories.json"
+
+# Native tau2 package and the matching data directory.
+python3 -m comtax.environment tau "$inputs/tau2-bench"
+python3 verify_tau.py --native 0 "$out/native.json"
+python3 verify_bindings.py tau "$inputs"
+python3 verify_tau_flow.py "$out/telecom" --all
+
+# CAR package, pinned mock data and Base splits.
+python3 -m comtax.environment car "$car" --mock "$mock"
+python3 verify_bindings.py car "$inputs" --mock "$mock"
+python3 verify_car.py "$inputs" "$mock" 0 "$out/car.json"
+python3 verify_car_flow.py "$inputs" "$mock" "$out/car.sqlite" 0 "$out/car-flow.json"
+
+# SQL environment with pandas and Jinja2. Use a read-only database mount.
+python3 -m comtax.environment sql "$inputs/hil-bench"
+python3 verify_bindings.py sql "$inputs"
+python3 verify_channels.py "$inputs" "$out/channels.json"
+python3 verify_sql.py "$inputs" 0 "$out/sql.json"
+python3 verify_sql_flow.py "$inputs" "$out/sql.sqlite" 0 "$out/sql-flow.json"
+
+# Reopen the journals from all four adapter checks, read-only.
+python3 verify_grades.py "$out/challenge.json" "$out/telecom.sqlite" \
+    "$out/car.sqlite" "$out/sql.sqlite" "$out/repositories.sqlite"
+```
+
+The [cross-check](../catalog/checks/grades.json) verifies 900 recorded paths across ten settings. For each of 759 original solver grades we alter the verdict and terminal outcome together, the input fingerprint, or a link to supporting evidence. All 2,277 deliberate changes were rejected. The other 141 paths are derived edits and carry no independent grade. This checks internal consistency. A flawed upstream benchmark can still give a consistent grade.
+
+The archive-only helpers check earlier material and require the original records. `verify_sources.py --archive` additionally checks byte-for-byte agreement with the two historical instance files when supplied after the input path. The portable check compares canonical records independently of their old paths. `verify_portability.py` exercises both sources.
+
+### Interpret the exceptions
+
+- **Telecom.** The 154 cases reuse a prior subset. They include 140 picture-message and 14 mobile-data tasks. None pass on initial state alone. The revision applies six manual edits and one payment-policy edit. It is an intervention, with the published manual as the primary reference.
+- **Banking.** The loader reads the individual tasks. Thirteen entries differ from the combined JSON, including three reference action changes. Report 87 database and nine action tasks. Retain task_005. Exclude task_102 from this cohort because it adds a natural-language assertion.
+- **CAR.** Eight empty traces matched target state alone. Retain action and policy checks. Three training references reached the expected state but failed automatic policy evaluation. Additional lookups resolve base_26 and base_44. Preserving a tool batch resolves base_92. Leave the official task data unchanged. The upstream output-string component is unset. The offline policy responses are scripted.
+- **SQL.** The judge returns a blocker ID. The adapter supplies the registered answer at most twice per blocker. A nonexistent key or malformed response is an incident. The native grader checks query results. The solver scaffold and tools are controlled by this study.
+- **Coding.** The hard subset is the 45 matched issues labeled 1–4 hours or more than four hours. The 51 Pro problems are separate. Verified and Pro parser checks use simulated logs. A synthetic Git repair exercises fresh checkouts. These tests alone do not establish that any official issue image can grade a real patch. Verify the base outcome, a known correct change, a wrong or empty patch and all required tests before trusting an image.

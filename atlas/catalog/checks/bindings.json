@@ -1,0 +1,25 @@
+{
+  "digest": "710c8303155482cf85010c232507bf1de3373fe3714b1e9106211377b0f86d79",
+  "groups": {
+    "car": "d13c41303bac824405a54e4981567da92facabb1bd0875ee64771d0e7d4de0c4",
+    "repo": "e74959ea28d94e49f7a80e704b0f8f388999fe6ff76850cee5d59ad02221cc41",
+    "sql": "86807e762315f4921d2b203c806b94f840e17c4802a07f591687156f9f170c65",
+    "tau": "428eb61c2538d70be118e01fd69e90312737f39d91aa212b9c8c10daac3c4747"
+  },
+  "load_pairs": 750,
+  "pinned": 750,
+  "probe_a": "gemma base rep1",
+  "probe_b": "haiku cap10-silent rep2",
+  "settings": {
+    "bank": 96,
+    "car": 100,
+    "dialogue": 45,
+    "hil": 30,
+    "opening": 45,
+    "pro": 51,
+    "published": 154,
+    "revised": 154,
+    "sql": 30,
+    "verified": 45
+  }
+}

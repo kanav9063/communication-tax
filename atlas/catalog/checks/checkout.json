@@ -1,0 +1,19 @@
+{
+  "checkout": "a596343d0ab22c7867bef45a7c90b8423fccf496",
+  "counts": {
+    "base_failed": 4,
+    "broken": 1,
+    "clean_checkouts": 5,
+    "empty": 1,
+    "repair": 1,
+    "workspaces": 1,
+    "wrong": 1
+  },
+  "image": "sha256:86419d79469ab872d5291e82aac561af7a697bd8dc3d8f9a94988aa64cdce375",
+  "independent": true,
+  "network": "none",
+  "patch": "af30ed5b3fab7a57aaa4d2242f0981a7f9ec049fab68c667b5aedc8478dd2930",
+  "provider_calls": 0,
+  "real_issues": 0,
+  "scope": "Toy cart repository and real git diff. Separate disposable grading containers."
+}

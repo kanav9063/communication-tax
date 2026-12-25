@@ -1,0 +1,15 @@
+{
+  "hash": "b29704cda95aba0532c46d2b255a0b72f9d62938552d1914e5db21339e39c7e1",
+  "length": 7057,
+  "marker": "[PRIVATE SIMPLE ENGLISH SKILL — fixture placeholder only]",
+  "variants": {
+    "simple-skill": {
+      "published": "388d2a847460824c99b3e9301ed1c906e3687f09c93fce6129ed070ac86b3972",
+      "sql": "388d2a847460824c99b3e9301ed1c906e3687f09c93fce6129ed070ac86b3972"
+    },
+    "simple-skill-silent": {
+      "published": "50e0c6b806df60e1dc0634010fe3db0233add0b1b894f3339f0634efc38a2edc",
+      "sql": "50e0c6b806df60e1dc0634010fe3db0233add0b1b894f3339f0634efc38a2edc"
+    }
+  }
+}

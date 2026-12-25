@@ -1,0 +1,10 @@
+{
+  "counts": {
+    "insufficient_evidence": 102,
+    "probes": 102,
+    "syntax": 153,
+    "tasks": 51
+  },
+  "repository_runs": 0,
+  "scope": "Shell syntax and official parsers on empty or inconclusive output. No checkout tests."
+}

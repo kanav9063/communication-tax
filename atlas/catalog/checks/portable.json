@@ -1,0 +1,13 @@
+{
+  "canonical_id": "d720396e8c49e07c82970e405e9c8ceac99372b841903a88b4d07d9621f8ce0b",
+  "counts": {
+    "changed_file": 180,
+    "expected_sorted": 60,
+    "ground_truth_query": 60,
+    "moved": 30,
+    "question": 60,
+    "wrong_folder": 30
+  },
+  "modes": 2,
+  "scope": "Relocated path prefixes accepted. Mutated definitions and file fingerprints refused."
+}

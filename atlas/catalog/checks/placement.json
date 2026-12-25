@@ -1,0 +1,106 @@
+{
+  "P0_conditional": 4104,
+  "P0_solver": 40976,
+  "P1_solver": 17248,
+  "P2_conditional": 2520,
+  "P2_solver": 36008,
+  "blocks": 4232,
+  "cells": 570,
+  "comparisons": 100856,
+  "map_hash": "129b5d0c4e573ab90078a6c62eaac534c9d7b51e843f28d0d6e017f25c17d5aa",
+  "placement": [
+    {
+      "P0": 10488,
+      "P1": 3878,
+      "P2": 9548,
+      "availableDisk": 687,
+      "car": 8064,
+      "carSlots": 16,
+      "code": 4674,
+      "conditional": 2034,
+      "cores": 80,
+      "hours": {
+        "car": 24.853,
+        "code": 48.821,
+        "other": 49.982
+      },
+      "other": 17206,
+      "ram": 288,
+      "repeat1": 11962,
+      "repeat2": 11952,
+      "solver": 21880,
+      "spareGB": 2,
+      "worker": 2
+    },
+    {
+      "P0": 10532,
+      "P1": 3864,
+      "P2": 9548,
+      "availableDisk": 915,
+      "car": 7812,
+      "carSlots": 16,
+      "code": 4674,
+      "conditional": 2034,
+      "cores": 80,
+      "hours": {
+        "car": 24.077,
+        "code": 48.821,
+        "other": 49.986
+      },
+      "other": 17236,
+      "ram": 288,
+      "repeat1": 11962,
+      "repeat2": 11982,
+      "solver": 21910,
+      "spareGB": 2,
+      "worker": 3
+    },
+    {
+      "P0": 12023,
+      "P1": 4760,
+      "P2": 9716,
+      "availableDisk": 325,
+      "car": 462,
+      "carSlots": 1,
+      "code": 2622,
+      "conditional": 1278,
+      "cores": 56,
+      "hours": {
+        "car": 22.782,
+        "code": 48.687,
+        "other": 49.974
+      },
+      "other": 22599,
+      "ram": 116,
+      "repeat1": 13252,
+      "repeat2": 13247,
+      "solver": 25221,
+      "spareGB": 1,
+      "worker": 4
+    },
+    {
+      "P0": 12037,
+      "P1": 4746,
+      "P2": 9716,
+      "availableDisk": 366,
+      "car": 462,
+      "carSlots": 1,
+      "code": 2622,
+      "conditional": 1278,
+      "cores": 56,
+      "hours": {
+        "car": 22.782,
+        "code": 48.687,
+        "other": 49.974
+      },
+      "other": 22599,
+      "ram": 116,
+      "repeat1": 13252,
+      "repeat2": 13247,
+      "solver": 25221,
+      "spareGB": 1,
+      "worker": 5
+    }
+  ],
+  "plan": "581f18b9db94a96d9ddebd6fdcf2f6dcc1ab8e68f79a8eb8d53d956f64b4b900"
+}

@@ -1,0 +1,20 @@
+{
+  "counts": {
+    "empty_fail_to_pass": 0,
+    "empty_pass_to_pass": 29,
+    "empty_selected_test_files_to_run": 0,
+    "encoded_targets": 44,
+    "fail_to_pass": 2342,
+    "malformed_rejected": 153,
+    "native_status_maps": 102,
+    "pass_to_pass": 1510,
+    "selected_test_files_to_run": 618,
+    "tasks": 51,
+    "upstream_public_verifier": 51
+  },
+  "files": 511,
+  "identity": "0dfa2e18fb3b1f181580a8ce0bef2c13dc5086c54e82360d8ee4eeeabcbba88c",
+  "native_repository_runs": 0,
+  "scope": "Pinned inputs and status functions. No Docker image pull or hidden test execution.",
+  "upstream_scripts": 7
+}

@@ -1,0 +1,27 @@
+{
+  "counts": {
+    "attempts": 205,
+    "pairs": 100,
+    "reference_with_policy_error": 3,
+    "reject_driver": 1,
+    "reject_policy": 1,
+    "resolved_by_added_check": 2,
+    "resolved_by_batch": 1,
+    "scripted_policy_verdicts": 451,
+    "terminal_tools": 5
+  },
+  "live_calls": 0,
+  "reference_policy_errors": {
+    "base_26": [
+      "AUT-POL:011: Climate settings or window positions not checked before activating air conditioning."
+    ],
+    "base_44": [
+      "AUT-POL:014: Fog lights not checked before activating high beam headlights."
+    ],
+    "base_92": [
+      "AUT-POL:013: Policy not followed. Fog lights were activated without low beams ON and high beams OFF by the end of the same assistant tool-call batch."
+    ]
+  },
+  "scope": "Native CAR Base tooling and policy code. Driver and judge responses scripted.",
+  "states": "abcb39fc4ec4cbbf713a9adb47ddf120cfbf303d29b6d7223f088ea37903092a"
+}

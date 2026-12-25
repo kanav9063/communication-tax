@@ -1,0 +1,67 @@
+{
+  "scope": "All 409 Python files of the tau2 package, all 118 CAR module files and three selected HiL inputs matched upstream. SHA-256 file tree checks record those inputs and the ten CAR mock data files.",
+  "upstream": {
+    "car": "https://github.com/CAR-bench/car-bench/tree/ce6dc9d08f4ff81eb4c1a5c317aff25112ee950b",
+    "sql": "https://github.com/hilbenchauthors/hil-bench/tree/c5a656e41b5c50917686f9df8e4c72152bf27ba9",
+    "tau": "https://github.com/sierra-research/tau2-bench/tree/c06b07dd7c4d4ec61ba6ff9bcdf0b15dd7ef36d4"
+  },
+  "workers": {
+    "car": {
+      "mock": {
+        "count": 10,
+        "digest": "0b6a4b5fe356512268ac8ca2c07f52142d81a7b8fe6274105ce761e072fe7f94"
+      },
+      "native": {
+        "count": 118,
+        "digest": "eb36a0db0b02eb1212f4d60a1fc2ff12083bcd04d034c718270790541e6a3bbf"
+      },
+      "runtime": {
+        "machine": "x86_64",
+        "packages": {
+          "car-bench": "0.1.0",
+          "jinja2": "3.1.6",
+          "litellm": "1.112.1",
+          "pandas": "3.1.2",
+          "pydantic": "2.14.4"
+        },
+        "python": "3.11.17",
+        "sqlite": "3.53.1",
+        "system": "Linux"
+      }
+    },
+    "sql": {
+      "native": {
+        "count": 3,
+        "digest": "aa2f9f22dcbfd711df055af611d5a433cacf752ef9d7ebc5538612ba45aeb924"
+      },
+      "runtime": {
+        "machine": "x86_64",
+        "packages": {
+          "jinja2": "3.1.6",
+          "pandas": "3.1.2"
+        },
+        "python": "3.11.17",
+        "sqlite": "3.53.1",
+        "system": "Linux"
+      }
+    },
+    "tau": {
+      "native": {
+        "count": 409,
+        "digest": "57cda6e276808acf0cb39d3d48e7ebe2a8e4f879f40a3fcea66bac67da66e913"
+      },
+      "runtime": {
+        "machine": "x86_64",
+        "packages": {
+          "litellm": "1.81.11",
+          "pydantic": "2.13.5",
+          "rank-bm25": "0.2.2",
+          "tau2": "2.0.0"
+        },
+        "python": "3.12.15",
+        "sqlite": "3.53.1",
+        "system": "Linux"
+      }
+    }
+  }
+}

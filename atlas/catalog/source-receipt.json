@@ -1,0 +1,70 @@
+{
+  "inputs": {
+    "banking_knowledge/db.json": "e692feb797c659f0e21ff7380aa87beb4e95a0694d7bb7945f073102f0293d28",
+    "banking_knowledge/documents/tree": "5ee4def65430e90ff0231a158b0cac8d78bb1976cae0707ac8cafeb0520573fc",
+    "banking_knowledge/prompts/tree": "553bccee0045db94765e36ab1c97a60262b3ef62787ee9d4d3804fb959312947",
+    "banking_knowledge/tasks.json": "213c7f3e6dc0420b1184ee271e39e38c6ece3c43edfa362db49a560828ebd543",
+    "banking_knowledge/tasks/tree": "03debed9bc6b88fe961a6bb1b0e8a73db11a944bb7fe523ba2337ae6a54d176c",
+    "base_test.jsonl": "6f287123183b768807a36d1803377913d2b3f03ab19220cf1b6272d738442731",
+    "base_train.jsonl": "798f0495b3da0d2fcdf76d6405203e65a366677f39d5b85eb42f1fac512cba10",
+    "confirm154_ids.txt": "4bf85fc54df20cf5648c8af46043961c6cb7424b1574b06351a6ed90a2c22e97",
+    "dialogue.parquet": "fecd76c172a41ae56db9b110385b192cca620d3e20d6df914ab253b97cb8211a",
+    "hard51.txt": "6e35e84708a26443e1746ae928940555a3188654c90f3a2eb691f4f699482bd1",
+    "instances__deep__claude-haiku-5-5__base__ask_human.json": "6e5a3aa7070644049c517899899a339898dbbdc5d97f771191f088d6b4279ba8",
+    "instances__fi__claude-haiku-5-5__base__full_info.json": "6e5a3aa7070644049c517899899a339898dbbdc5d97f771191f088d6b4279ba8",
+    "policy_fixed/main_policy.md": "c38af0c7dfa951e43969defc67b0565a49142a35f5b415c5f1bd4bd450b1b9be",
+    "policy_fixed/tech_support_manual.md": "afae79eb8d6ea59f608518a9039d553d0bc478b9e9b7bce8213244d4b5fcb276",
+    "pro-v2/selected_release_checksums": "d43839692cb1b7c41a43d162c7b48f9b8aec7f097f504edbd056393934d5c9b9",
+    "telecom/db.toml": "562d647ef9d7df8df91eafd8ee76036e707c8f9e32aaedc4a7fde06975aea2c0",
+    "telecom/main_policy.md": "95943844a0cf11fdf0e2842b483b81d9f9338aa53235712ed131db075d086ed7",
+    "telecom/tasks.json": "37e562e1ae3242577407e1303b1548bc64e7ea68e37d36173e6747990ceaf8a4",
+    "telecom/tech_support_manual.md": "015a3ee49ec8c199c5e1a059c922081937b92cf3a5ea74fedbc4357816f389ba",
+    "telecom/user_db.toml": "4886107ea0c16f8e16d74bef91cfb557de61822afe9361f5a9b241806aea2e4c",
+    "verified.parquet": "a45b1fe4e2f0c8390b2b2938ac83e92ed5979000856808f3679c07812e9e6dcd",
+    "verified_dialogue/selected": "24566f76f3ec55069eae2e6e08f18e3fd270149b6395941f4a1cda8bf459ec1c"
+  },
+  "matched_units": 476,
+  "settings": {
+    "bank": {
+      "check": "96 of 97 source IDs. The native loader reads individual files. 13 differ from the combined JSON and three change reference actions. Keep task_005 and track the legacy exclusion of task_102.",
+      "n": 96
+    },
+    "car": {
+      "check": "50 train and 50 test IDs. Splits are disjoint. Report them separately and label the full 100 as pooled.",
+      "n": 100
+    },
+    "dialogue": {
+      "check": "IDs, commits, test patches and both test lists match across 500 issues. All 45 issues rated at least one hour are included.",
+      "n": 45
+    },
+    "hil": {
+      "check": "All 30 issue IDs, reference queries and databases match across both archived modes.",
+      "n": 30
+    },
+    "opening": {
+      "check": "IDs, commits, test patches and both test lists match across 500 issues. All 45 issues rated at least one hour are included.",
+      "n": 45
+    },
+    "pro": {
+      "check": "51 identifiers match the HARD-51 list. Its repositories do not overlap Verified.",
+      "n": 51
+    },
+    "published": {
+      "check": "All 154 T identifiers map to the archived tasks and occur in the 2,285-task source pool.",
+      "n": 154
+    },
+    "revised": {
+      "check": "The same 154 cases. Six manual edits and one payment policy edit exactly reproduce the archived revision.",
+      "n": 154
+    },
+    "sql": {
+      "check": "All 30 issue IDs, reference queries and databases match across both archived modes.",
+      "n": 30
+    },
+    "verified": {
+      "check": "IDs, commits, test patches and both test lists match across 500 issues. All 45 issues rated at least one hour are included.",
+      "n": 45
+    }
+  },
+  "tasks": 750
+}

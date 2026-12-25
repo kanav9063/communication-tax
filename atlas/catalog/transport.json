@@ -1,0 +1,55 @@
+{
+  "schema": "comtax.transport/1",
+  "version": "2026-12-25",
+  "roles": {
+    "solver": {
+      "output": 8192
+    },
+    "communicator": {
+      "output": 4096
+    },
+    "simulator": {
+      "output": 4096
+    },
+    "grader": {
+      "output": 4096
+    }
+  },
+  "maas": {
+    "gemma": {
+      "region": "global",
+      "namespace": "google",
+      "thinking": [
+        "solver"
+      ]
+    },
+    "scout": {
+      "region": "us-east5",
+      "namespace": "meta",
+      "thinking": []
+    },
+    "maverick": {
+      "region": "us-east5",
+      "namespace": "meta",
+      "thinking": []
+    }
+  },
+  "claude": {
+    "region": "global",
+    "version": "vertex-2023-10-16",
+    "cache": "ephemeral"
+  },
+  "gemini": {
+    "region": "global",
+    "thinkingLevel": "HIGH",
+    "includeThoughts": true
+  },
+  "references": [
+    "https://docs.cloud.google.com/gemini/platform/models/maas/capabilities/thinking",
+    "https://docs.cloud.google.com/gemini/platform/models/maas/capabilities/function-calling",
+    "https://docs.cloud.google.com/gemini/platform/models/partner-models/llama/llama4-scout",
+    "https://docs.cloud.google.com/gemini/platform/models/partner-models/llama/llama4-maverick",
+    "https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed",
+    "https://docs.cloud.google.com/gemini/platform/models/guides/gemini-4-neon"
+  ]
+}

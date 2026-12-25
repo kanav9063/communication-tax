@@ -1,0 +1,20 @@
+{
+  "attempts": 100856,
+  "bytes": 1788153856,
+  "conditional": 6624,
+  "edits": 85152,
+  "events": 2298016,
+  "local_only": true,
+  "processes": 12,
+  "provider_calls": 0,
+  "restore_seconds": 72.31,
+  "scope": "all",
+  "scores": 302568,
+  "scripted": true,
+  "shards": 16,
+  "solver": 94232,
+  "task_order": "5d9dd43589371cbcaaa8ebbe857a7e826be09aacf2c276f2e39eaf3d98b7ea9d",
+  "tools": 190144,
+  "verified": 100856,
+  "write_seconds": 234.06
+}
