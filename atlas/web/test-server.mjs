@@ -120,10 +120,13 @@ assert.equal((await publishHealth(snapshot)).status,201);
 assert.equal((await publishHealth(snapshot)).status,200);
 assert.deepEqual((await read('/api/status')).workers,snapshot);
 const variant=(values)=>({...snapshot,workers:snapshot.workers.map((w,i)=>i? w:{...w,...values})});
-for(const x of [{id:3},{core:2},{at:Date.now()},{queued:11},{saved:3},{note:'private text'},{at:0},{disk:-4}])
+for(const x of [{id:3},{core:2},{at:Date.now()},{queued:11},{saved:3},{note:'private text'},{paused:-1},{paused:1e10},{paused:'oops'},{at:0},{disk:-4}])
   assert.equal((await publishHealth(variant(x))).status,422);
 assert.equal((await publishHealth(variant({at:snapshot.workers[0].at-1}))).status,409);
 assert.equal((await publishHealth(variant({disk:840}))).status,409);
 assert.equal((await publishHealth({...snapshot,workers:snapshot.workers.slice(1)})).status,422);
 assert.deepEqual((await read('/api/status')).workers,snapshot);
+const withPauses={...snapshot,workers:snapshot.workers.map(w=>({...w,at:w.at+1,paused:Math.min(1,w.unstarted)}))};
+assert.equal((await publishHealth(withPauses)).status,201);
+assert.deepEqual((await read('/api/status')).workers,withPauses);
 console.log('PASS · worker scope, counts, freshness, receipt totals, retry and readback');

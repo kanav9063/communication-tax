@@ -57,6 +57,10 @@ def compact(snapshots, plan):
             disk=report["disk_gib"],
             memory=report["memory_gib"],
         )
+        if "paused" in report:
+            if nonnegative(report["paused"]) > states["unstarted"]:
+                raise ValueError("Invalid paused count")
+            row["paused"] = report["paused"]
         rows.append({k: nonnegative(v) for k, v in row.items()})
     if max(r["at"] for r in rows) - min(r["at"] for r in rows) > 300:
         raise ValueError("Take all four readings together")

@@ -318,10 +318,12 @@ async function saveWorkers(request,bucket){
   const states=['complete','incomplete','hold','running','queued','unstarted'];
   const names=['id','at',...states,'core','primary','slots','issues','hour','saved','receipts','calls','unknown','cents','disk','memory'];
   const observed=data.workers.map((v,i)=>{
-    fields(v,names);
+    const keys=Object.hasOwn(v,'paused')?[...names,'paused']:names;
+    fields(v,keys);
     const placement=DATA.checks.enrollment.workers[i+2];
-    check(v.id===i+2&&names.every(k=>integer(v[k],1e12)),'Only numeric worker counts are accepted');
+    check(v.id===i+2&&keys.every(k=>integer(v[k],1e12)),'Only numeric worker counts are accepted');
     check(states.reduce((n,k)=>n+v[k],0)===placement.solver+placement.conditional,'Wrong assigned total');
+    check((v.paused??0)<=v.unstarted,'Cannot pause an active assignment');
     check(v.core<=v.complete&&v.core<=v.primary&&v.primary===[3206,3320,7967,7979][i],'Wrong priority counts');
     check(v.receipts>=v.complete+v.incomplete+v.hold&&v.saved<=v.receipts&&v.unknown<=v.receipts,'Wrong receipt totals');
     check(v.at>0&&v.at*1000<=Date.now()+300000&&v.slots<=80,'Invalid time or slots');

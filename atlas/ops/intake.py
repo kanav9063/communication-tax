@@ -6,6 +6,7 @@ defines the active subset independently of any grade, outcome or transcript.
 
 import json
 from collections import Counter
+from datetime import datetime
 from pathlib import Path
 
 from comtax.audit import inspect
@@ -90,10 +91,44 @@ def prior_heads(root, rows):
     return seen
 
 
+def paused(root, worker):
+    """Only named, unstarted assignments can be paused. Preserve the roster."""
+    ids = set()
+    directory = Path(root) / "pauses"
+    require(not directory.is_symlink(), "Invalid pause location")
+    for file in sorted(directory.glob("*.json")):
+        require(file.is_file() and not file.is_symlink(), "Invalid pause record")
+        d = json.loads(file.read_bytes())
+        require(
+            d.keys() == {"plan", "worker", "schema", "reason", "runs", "since"}
+            and d["schema"] == "comtax.pause/1"
+            and d["plan"] == plan_hash()
+            and type(worker) is int
+            and worker in (2, 3, 4, 5)
+            and d["worker"] == worker
+            and d["reason"] == "simulator-refusal"
+            and datetime.fromisoformat(d["since"]).tzinfo is not None,
+            "Review a pause before continuing",
+        )
+        names = d["runs"]
+        require(
+            isinstance(names, list)
+            and names
+            and all(isinstance(v, str) for v in names)
+            and names == sorted(set(names))
+            and ids.isdisjoint(names),
+            "Invalid or repeated pause",
+        )
+        ids.update(names)
+    return ids
+
+
 def remaining(root, rows, decision):
     """Only accept the exact prior set enumerated by a reviewed continuation."""
     require(decision.get("change") == digest(CHANGE), "Missing or stale enrollment change")
     require(all(active(r) for r in rows), "Retired prompt")
+    reserved = paused(root, decision.get("worker"))
+    require(reserved.isdisjoint(r["run"] for r in rows), "Paused task needs separate review")
     exceptions = decision.get("incomplete", {})
     require(
         isinstance(exceptions, dict) and set(exceptions) <= {r["run"] for r in rows},

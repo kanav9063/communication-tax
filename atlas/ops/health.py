@@ -20,7 +20,7 @@ from comtax.routing import plan_hash
 from comtax.site import private_write
 from ops import postclose
 from ops.copies import accepted
-from ops.intake import CHANGE, active
+from ops.intake import CHANGE, active, paused
 from ops.lineage import sufficient_count
 from ops.reconcile import CORE
 
@@ -235,7 +235,15 @@ def snapshot(root, worker, *, history=None, now=None, stale=600):
             bygroup[group][k] += 1
             states[k] += 1
     require(sum(states.values()) == len(assignments), "Missing assignment")
-    problems.extend(unattended(root, assignments, seen, pending))
+    reserved = paused(root, worker)
+    require(reserved <= assignments.keys(), "Unassigned pause")
+    conflicts = reserved & (seen | {run for run, (_, live) in pending.items() if live})
+    for run in sorted(conflicts):
+        problems.append(["paused-work-active", run])
+    reserved -= conflicts
+    for run in reserved:
+        bygroup[assignments[run]]["paused"] += 1
+    problems.extend(unattended(root, assignments, seen | reserved, pending))
     for name in incidents - closed:
         if not (root / "runs" / name / "receipt.json").exists():
             problems.append(["orphan-incident", name])
@@ -270,6 +278,7 @@ def snapshot(root, worker, *, history=None, now=None, stale=600):
         plan=plan_hash(),
         change=digest(CHANGE),
         assigned=len(assignments),
+        paused=len(reserved),
         states=dict(states),
         primary=dict(priority),
         groups=dict(bygroup),
