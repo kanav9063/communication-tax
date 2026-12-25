@@ -19,6 +19,7 @@ from comtax.plan import require, schedule
 from comtax.review import census
 from comtax.site import private_write
 from ops.intake import CHANGE, active
+from ops.lineage import targets
 from ops.packets import SealedJournal, check_job
 from study import select
 
@@ -34,6 +35,7 @@ class Shards:
         self.open = []
         self.current = None
         self.reader = None
+        self.parents = {}
         for run in expected:
             folder = root / run
             if not folder.is_dir():
@@ -44,7 +46,7 @@ class Shards:
                 continue
             receipt = check_job(folder, "study")
             with SealedJournal(folder / "copy.sqlite", read_only=True) as log:
-                attempts = log.attempts()
+                attempts = targets(log, run)
                 require(len(attempts) <= 1, "Use the retry review procedure")
                 if not attempts:
                     require(not receipt.get("restored"), "Missing events")
@@ -58,6 +60,9 @@ class Shards:
                     and aid not in self.journals,
                     "Identity mismatch",
                 )
+                if len(log.attempts()) > len(attempts):
+                    parent = log.attempts()[0][0]
+                    self.parents.setdefault(parent, folder / "copy.sqlite")
                 self.rows.extend(attempts)
                 self.journals[aid] = folder / "copy.sqlite"
                 self.receipts[aid] = receipt
@@ -80,7 +85,9 @@ class Shards:
     def journal(self, aid):
         if self.current != aid:
             self.close()
-            self.reader = SealedJournal(self.journals[aid], read_only=True).__enter__()
+            self.reader = SealedJournal(
+                self.journals.get(aid) or self.parents[aid], read_only=True
+            ).__enter__()
             self.reader.db.execute("BEGIN")
             self.current = aid
         return self.reader
@@ -155,6 +162,7 @@ def main():
         p.add_argument("--" + name, required=True, type=int)
     for name in ("wave", "setting", "model"):
         p.add_argument("--" + name, required=True)
+    p.add_argument("--method", choices=("solver", "conditional"), default="solver")
     args = p.parse_args()
     opts = vars(args).copy()
     root = opts.pop("runs")

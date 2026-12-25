@@ -13,6 +13,7 @@ from comtax.ledger import Ledger, digest
 from comtax.placement import worker_for
 from comtax.plan import require, schedule
 from comtax.routing import plan_hash
+from ops.lineage import targets
 
 RETIRED = frozenset(("literal", "literal-silent"))
 CHANGE = {
@@ -76,7 +77,7 @@ def prior_heads(root, rows):
         )
         require(receipt.get("score_count", 0) > 10, "Missing scores")
         with Ledger(folder / "copy.sqlite", read_only=True) as log:
-            [(aid, mode, identity, _)] = log.attempts()
+            [(aid, mode, identity, _)] = targets(log, run)
             require(mode == "study" and identity == run, "Unexpected prior record")
             info = inspect(log, aid)
             require(

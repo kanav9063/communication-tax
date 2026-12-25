@@ -3,6 +3,7 @@ import {compare,compareAction} from './compare.js';
 import {goals} from './goals.js';
 import {behavior} from './behavior.js';
 import {overview} from './overview.js';
+import {runplan} from './runplan.js';
 import {matrix,benchmarks,cell,registryAction} from './registry.js';
 import {architecture,prompts,modelPage,designAction} from './design.js';
 import {traces,archive,evidenceAction} from './evidence.js';
@@ -21,11 +22,12 @@ const pages={
  archive:['Telecom archive',archive,'M3 4h18v4H3zM5 8v12h14V8M9 12h6'],
  traces:['Trace explorer',traces,'M4 3v17h16M4 9h5l2 5 4-11 2 6h4'],
  review:['Metrics & review',review,'M5 4h14v17H5zM9 2h6v5H9zM8 13l3 3 5-6'],
+ runplan:['Run plan',runplan,'M9 5h12M9 12h12M9 19h12M2 5l1 1 2-2M2 12l1 1 2-2M2 19l1 1 2-2'],
  quality:['Readiness',quality,'M12 2l8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5Z M8 11l3 3 5-5'],
  capacity:['Time & cost',budget,'M12 3a9 9 0 1 0 9 9h-9z M16 2v6h6a8 8 0 0 0-6-6z'],
  cell:['Run detail',cell]
 };
-const group=[['Study',['overview','matrix','benchmarks','architecture','prompts','models']],['Evidence',['goals','behavior','compare','traces','review','archive']],['Operations',['quality','capacity']]];
+const group=[['Study',['overview','matrix','benchmarks','architecture','prompts','models']],['Evidence',['goals','behavior','compare','traces','review','archive']],['Operations',['runplan','quality','capacity']]];
 const current=()=>{const k=location.hash.slice(1).split('?')[0];return Object.hasOwn(pages,k)?k:'overview'};
 function nav(){
   const active=current()==='cell'?'matrix':current();
@@ -68,7 +70,7 @@ async function refresh(force=false){
   const status=live.ready?'Updated '+live.stamp.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):live.error;
   $('#sync').innerHTML=`<button data-act="refresh" type="button" title="Refresh private records" aria-label="${esc(status)}. Refresh private records"><span>${esc(status)}</span>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg></button>`;
-  if((force||first||previousReady!==live.ready||prev!==JSON.stringify([live.records,live.reviews]))&&['overview','matrix','traces','cell','compare','review','behavior','goals'].includes(current())){
+  if((force||first||previousReady!==live.ready||prev!==JSON.stringify([live.records,live.reviews]))&&['overview','matrix','traces','cell','compare','review','behavior','goals','runplan'].includes(current())){
     if(!$('#detail').open&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))render(true);
     else document.body.dataset.refresh='pending';
   }

@@ -224,4 +224,5 @@ def order(row, worker, revision, image, evaluator, evidence, review_hash):
         approval_id=evidence["approval"],
         release_receipt=receipt,
     )
-    return job_for(row["run"], "study", metadata)
+    parent = "study:" + row["parent"] + ":1" if row["method"] == "conditional" else None
+    return job_for(row["run"], "study", metadata, parent=parent)

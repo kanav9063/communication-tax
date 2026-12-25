@@ -15,6 +15,7 @@ from comtax.ledger import Ledger, digest
 from comtax.plan import by_id, require
 from comtax.site import private_write
 from evaluation.preferences import LANGUAGES, packets, rate, rubric, validate_answer
+from ops.lineage import targets
 
 VERSION = "comtax.review/1"
 
@@ -30,7 +31,7 @@ def assignment(files, run, lane):
         return None, "unavailable"
     with Ledger(source, read_only=True) as log:
         log.quick_check()
-        active = log.attempts()
+        active = targets(log, run)
         require(len(active) == 1, "Resolve multiple attempts explicitly before review")
         aid, kind, name, _ = active[0]
         require((kind, name) == (lane, run), "Wrong evidence lane or run")

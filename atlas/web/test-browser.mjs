@@ -176,6 +176,12 @@ for(const [width,height] of [[1440,990],[390,844],[1100,830],[744,960],[320,675]
  await page.locator('#main a[href*="lane=pilot"]').first().click();
  await page.waitForFunction(()=>location.hash.includes('lane=pilot'));
  assert.ok((await page.locator('#main').innerText()).includes('Across models'));
+ await move('runplan','#core-stats');
+ assert.equal(await page.locator('#core-stats strong').first().innerText(),'22,472');
+ assert.equal(await page.locator('.runlist tbody tr').count(),12);
+ assert.equal(await page.locator('.runlist tbody tr').first().locator('td').first().innerText(),'10,472');
+ assert.ok(await page.locator('.runlist .scroll').evaluateAll(list=>list.every(e=>e.scrollWidth<=e.clientWidth+1)));
+ await shot('runplan');
  await move('quality','.gate');
  assert.match(await page.locator('#main').innerText(),/2,277/);
  await page.getByText('Inspect grades record',{exact:true}).click();

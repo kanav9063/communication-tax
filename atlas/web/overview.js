@@ -48,7 +48,7 @@ function workload(){
     <div class="phases">${S.waves.map((w,i)=>`<a title="${esc(w.descr)}" href="${inside('matrix',{w:w.id})}"><i class="key ${colors[i]}"></i>${w.name}<b>${count(P[w.id+'_solver']+(P[w.id+'_conditional']||0))}</b></a>`).join('')}</div>
     <div class="divider"></div>
     <div class="pair"><div><small>API estimate</small><strong>${usd(D.estimates.planning.api)}</strong></div><div><small>Four VMs</small><strong>${fmt(D.estimates.planning.wall)} h</strong></div></div>
-    ${link('#capacity','Change assumptions','text-link')}</section>`;
+    ${link('#runplan','View priorities and progress','text-link')}</section>`;
 }
 export function overview(q={}){
   const done=tally('study');

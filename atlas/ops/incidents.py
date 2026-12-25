@@ -8,9 +8,9 @@ usage, safety stop or parser mismatch is not eligible.
 from pathlib import Path
 
 from comtax.audit import inspect
-from comtax.custody import finance
 from comtax.ledger import Ledger, digest
 from comtax.plan import MODELS, by_id, require
+from ops.lineage import expense, targets
 from ops.packets import check_job
 
 TOKEN_LIMIT = "provider-reasoning-only-token-limit/1"
@@ -212,7 +212,7 @@ def incident(folder):
     ):
         live.db.execute("BEGIN")
         copy.db.execute("BEGIN")
-        [(aid, lane, run, number)] = copy.attempts()
+        [(aid, lane, run, number)] = targets(copy, folder.name)
         require(
             live.attempts() == copy.attempts() and (lane, run, number) == ("study", folder.name, 1),
             "Wrong attempt",
@@ -228,7 +228,7 @@ def incident(folder):
             audit == receipt["audit"] and audit["status"] == "failure" and audit["outcome"] is None,
             "Failure did not replay",
         )
-        bill = finance(copy, lane)
+        bill = expense(copy, lane, run)
         require(
             bill == receipt["cost"]
             and not bill["total"].get("unknown_cost")

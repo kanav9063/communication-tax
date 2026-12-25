@@ -19,6 +19,7 @@ from comtax.ledger import Ledger, digest, wire
 from comtax.plan import by_id, require
 from comtax.site import SCHEMA, plan_hash, private_write, sample
 from evaluation.secondary import attach as secondary
+from ops.lineage import targets
 
 
 class SealedJournal(Ledger):
@@ -71,14 +72,14 @@ def check_job(folder, lane):
     return receipt
 
 
-def scoring_copy(source, path):
+def scoring_copy(source, path, run):
     """Add newer grades to an isolated copy, preserving the original evidence."""
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     if not path.exists():
         source.backup(path)
     with SealedJournal(path) as working:
         require(working.attempts() == source.attempts(), "Attempt identity changed")
-        for aid, *_ in source.attempts():
+        for aid, *_ in targets(source, run):
             require(working.trace(aid) == source.trace(aid), "Different attempt history")
             saved = {s["id"] for s in working.scores(aid)}
             require(all(s["id"] in saved for s in source.scores(aid)), "Original score lost")
@@ -94,8 +95,8 @@ def checked_rows(folder, lane, backfills=None):
     with SealedJournal(src, read_only=True) as source:
         source.db.execute("BEGIN")
         record = inventory(source, validate=False)
-        attempts = source.attempts()
-        require(len(attempts) == record["counts"]["sealed"], "Unsealed backup")
+        attempts = targets(source, folder.name)
+        require(len(source.attempts()) == record["counts"]["sealed"], "Unsealed backup")
         if not attempts:
             # A worker can fail in setup before the very first action.
             require(not receipt.get("restored"), "Empty record marked as restored")
@@ -113,7 +114,7 @@ def checked_rows(folder, lane, backfills=None):
                         len(source.scores(aid)) == receipt["score_count"], "Original score count"
                     )
             src = backfills / lane / (folder.name + ".sqlite")
-            scoring_copy(source, src)
+            scoring_copy(source, src, folder.name)
     with SealedJournal(src, read_only=True) as log:
         log.db.execute("BEGIN")
         results = []

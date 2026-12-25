@@ -7,7 +7,6 @@ import time
 from pathlib import Path
 
 from comtax.audit import inspect
-from comtax.custody import finance
 from comtax.dispatch import endpoints
 from comtax.ledger import Ledger, digest
 from comtax.plan import ROOT, read, require
@@ -15,6 +14,7 @@ from comtax.preflight import ENDPOINTS, inspect_probe
 from comtax.provider import connect
 from comtax.relay import serve
 from comtax.site import private_write
+from ops.lineage import expense, targets
 
 ENVIRONMENTS = {
     "published": "tau",
@@ -190,9 +190,10 @@ def run_worker(args, cmd, job, limits):
             log.quick_check()
             log.backup(args.output / "copy.sqlite")
         with Ledger(args.output / "copy.sqlite", read_only=True) as log:
-            summary["cost"] = finance(log, job["lane"])
-            if log.attempts():
-                [(aid, lane, run, _)] = log.attempts()
+            summary["cost"] = expense(log, job["lane"], args.run)
+            owned = targets(log, args.run)
+            if owned:
+                [(aid, lane, run, _)] = owned
                 require(run == args.run and lane == job["lane"], "Run identity changed")
                 restored = inspect(log, aid)
                 summary["restored"] = restored == record
