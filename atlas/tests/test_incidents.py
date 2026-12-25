@@ -199,6 +199,21 @@ class ProviderLimitTests(TestCase):
         )
         f["message"] = "Provider stopped response: max_tokens"
         self.assertEqual(verify_claude_limit(events), CLAUDE_LIMIT)
+        from ops.incidents import CLAUDE_EMPTY
+
+        empty = deepcopy(events)
+        _, er, ef = [e["payload"] for e in empty[-3:]]
+        er["raw"]["stop_reason"] = er["stop"] = "end_turn"
+        ef["message"] = "Empty response"
+        er["usage"]["output"] = er["raw"]["usage"]["output_tokens"] = 694
+        self.assertEqual(verify_claude_limit(empty), CLAUDE_EMPTY)
+        er["raw"]["stop_details"] = {"type": "refusal"}
+        with self.assertRaises(ValueError):
+            verify_claude_limit(empty)
+        er["raw"]["stop_details"] = None
+        er["raw"]["content"][0]["thinking"] = "Non-empty"
+        with self.assertRaises(ValueError):
+            verify_claude_limit(empty)
         r["raw"]["content"].append({"type": "text", "text": "Reply"})
         with self.assertRaises(ValueError):
             verify_claude_limit(events)

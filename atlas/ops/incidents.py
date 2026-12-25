@@ -140,6 +140,7 @@ def verify_stop(events):
 
 
 CLAUDE_LIMIT = "provider-output-limit-without-action/1"
+CLAUDE_EMPTY = "provider-end-turn-without-action/1"
 
 
 def verify_claude_limit(events):
@@ -160,12 +161,18 @@ def verify_claude_limit(events):
         "Different Claude response",
     )
     limit = req["body"]["payload"]["max_tokens"]
+    empty = res["stop"] == "end_turn"
+    actual = res["usage"]["output"]
     require(
         type(limit) is int
         and limit > 0
-        and limit == res["usage"]["output"] == raw["usage"]["output_tokens"]
-        and raw["stop_reason"] == res["stop"] == "max_tokens"
-        and failure["message"] == "Provider stopped response: max_tokens"
+        and type(actual) is int
+        and actual == raw["usage"]["output_tokens"]
+        and (0 < actual < limit if empty else actual == limit)
+        and raw["stop_reason"] == res["stop"] == ("end_turn" if empty else "max_tokens")
+        and not raw.get("stop_details")
+        and failure["message"]
+        == ("Empty response" if empty else "Provider stopped response: max_tokens")
         and failure["code"] == "Incomplete"
         and failure["retryable"] is False
         and failure.get("http") is None,
@@ -184,7 +191,7 @@ def verify_claude_limit(events):
         and res["reasoning"]["status"] == "not_returned",
         "Unexpected raw Claude content",
     )
-    return CLAUDE_LIMIT
+    return CLAUDE_EMPTY if empty else CLAUDE_LIMIT
 
 
 CHECKS = {
