@@ -247,7 +247,57 @@ def verify_simulator_refusal(events):
     return SIMULATOR_REFUSAL
 
 
-def incident(folder, *, reviewed_simulator_refusal=False):
+GEMMA_PARTIAL = "provider-length-with-unexecuted-output/1"
+
+
+def verify_partial_gemma(events):
+    """Check the truncated raw response. Never execute a partial tool request.
+
+    The existing runner rejects length stops before tool execution. This
+    classification needs a manual acknowledgement even after successful replay.
+    """
+    from comtax.vertex import parse
+
+    require(
+        len(events) >= 4 and [e["kind"] for e in events[-3:]] == ["request", "response", "failure"],
+        "Unexpected terminal events",
+    )
+    req, res, err = [e["payload"] for e in events[-3:]]
+    require(
+        req["call"] == res["call"] == err["call"]
+        and req["role"] == res["role"] == err["phase"] == "solver"
+        and req["body"]["provider"] == "maas"
+        and req["model"] == res["model"] == MODELS["gemma"]["endpoint"]
+        and err["message"] == "Provider stopped response: length"
+        and err["code"] == "Incomplete"
+        and err.get("http") is None
+        and err["retryable"] is False,
+        "Unexpected terminal linkage",
+    )
+    limit = req["body"]["payload"]["max_tokens"]
+    usage = res["raw"]["usage"]
+    require(
+        type(limit) is int
+        and limit > 0
+        and limit == res["usage"]["output"] == usage["completion_tokens"]
+        and usage["prompt_tokens"] == res["usage"]["input"] > 0
+        and usage["total_tokens"] == usage["prompt_tokens"] + limit,
+        "Incomplete usage",
+    )
+    replay, _ = parse(res["raw"], req["model"], "solver", 0)
+    require(
+        res["stop"] == "length"
+        and (res["tools"] or res["text"].strip())
+        and all(
+            res[k] == getattr(replay, k) for k in ("text", "tools", "stop", "usage", "reasoning")
+        )
+        and not res["raw"]["choices"][0]["message"].get("refusal"),
+        "Mismatched partial output",
+    )
+    return GEMMA_PARTIAL
+
+
+def incident(folder, *, reviewed_simulator_refusal=False, reviewed_partial=False):
     """Compare original and restored evidence even when the worker exited nonzero."""
     folder = Path(folder)
     receipt = check_job(folder, "study")
@@ -287,7 +337,11 @@ def incident(folder, *, reviewed_simulator_refusal=False):
             and not bill["total"].get("missing_response"),
             "Incomplete usage",
         )
-        if reviewed_simulator_refusal:
+        require(not (reviewed_simulator_refusal and reviewed_partial), "Ambiguous review")
+        if reviewed_partial:
+            require(row["model"] == "gemma", "Wrong model for truncated output")
+            classification = verify_partial_gemma(tx)
+        elif reviewed_simulator_refusal:
             classification = verify_simulator_refusal(tx)
         else:
             require(
