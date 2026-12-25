@@ -1,5 +1,6 @@
 import {$,$$,esc,control,badge,api,D,S,live,params,short,toast,clip,external,link} from './shared.js';
 import {compare,compareAction} from './compare.js';
+import {behavior} from './behavior.js';
 import {overview} from './overview.js';
 import {matrix,benchmarks,cell,registryAction} from './registry.js';
 import {architecture,prompts,modelPage,designAction} from './design.js';
@@ -13,6 +14,7 @@ const pages={
  architecture:['Architecture',architecture,'M3 8h6v7H3zM15 3h6v6h-6zM15 15h6v6h-6zM9 11.5h3M12 6v12M12 6h3M12 18h3'],
  prompts:['Prompt library',prompts,'M4 4h16v13H9l-5 4zM8 9h8M8 13h5'],
  models:['Models',modelPage,'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10'],
+ behavior:['Agent behavior',behavior,'M3 5h6v4H3zM15 15h6v4h-6zM9 7h6q3 0 3 3v5M3 15h6v4H3zM6 9v6'],
  compare:['Compare',compare,'M3 7h17m-5-5 5 5-5 5M21 17H4m5-5-5 5 5 5'],
  archive:['Telecom archive',archive,'M3 4h18v4H3zM5 8v12h14V8M9 12h6'],
  traces:['Trace explorer',traces,'M4 3v17h16M4 9h5l2 5 4-11 2 6h4'],
@@ -21,7 +23,7 @@ const pages={
  capacity:['Time & cost',budget,'M12 3a9 9 0 1 0 9 9h-9z M16 2v6h6a8 8 0 0 0-6-6z'],
  cell:['Run detail',cell]
 };
-const group=[['Study',['overview','matrix','benchmarks','architecture','prompts','models']],['Evidence',['archive','compare','traces','review']],['Operations',['quality','capacity']]];
+const group=[['Study',['overview','matrix','benchmarks','architecture','prompts','models']],['Evidence',['behavior','compare','traces','review','archive']],['Operations',['quality','capacity']]];
 const current=()=>{const k=location.hash.slice(1).split('?')[0];return Object.hasOwn(pages,k)?k:'overview'};
 function nav(){
   const active=current()==='cell'?'matrix':current();
@@ -64,7 +66,7 @@ async function refresh(force=false){
   const status=live.ready?'Updated '+live.stamp.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):live.error;
   $('#sync').innerHTML=`<button data-act="refresh" type="button" title="Refresh private records" aria-label="${esc(status)}. Refresh private records"><span>${esc(status)}</span>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg></button>`;
-  if((force||first||previousReady!==live.ready||prev!==JSON.stringify([live.records,live.reviews]))&&['overview','matrix','traces','cell','compare','review'].includes(current())){
+  if((force||first||previousReady!==live.ready||prev!==JSON.stringify([live.records,live.reviews]))&&['overview','matrix','traces','cell','compare','review','behavior'].includes(current())){
     if(!$('#detail').open&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))render(true);
     else document.body.dataset.refresh='pending';
   }

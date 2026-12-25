@@ -39,7 +39,8 @@ const additional={
 };
 Object.assign(measures,additional);
 const rateKeys=['task','ten','joint','handoff',...Object.keys(additional).filter(k=>D.diagnostics[k]?.proportion||/^(guideline|style|script)\./.test(k))];
-function relevant(k,s,arch,derived){
+export const behaviorMeasures=additional;
+export function relevant(k,s,arch,derived){
   if(!Object.hasOwn(additional,k))return true;
   if(arch||!Object.hasOwn(D.diagnostics,k))return false;
   const group=k.split('.')[0];
@@ -58,7 +59,7 @@ let view;
 const val=(n,k)=>n===null?'—':rateKeys.includes(k)?pc(n):fmt(n);
 const diff=(n,k)=>n===null?'—':signed(n*(rateKeys.includes(k)?100:1))+(rateKeys.includes(k)?' pp':'');
 const heading={
- ...Object.fromEntries(Object.entries(D.diagnostics).map(([key,value])=>[key,value.rule+' Version 1. An absent score stays missing.'])),
+ ...Object.fromEntries(Object.entries(D.diagnostics).map(([key,value])=>[key,value.rule+' Version '+value.version+'. An absent score stays missing.'])),
  task:'Native task score. A repair, database query or patch must satisfy its own evaluator.',
  ten:'Every generated reply must contain one to ten words. Episodes without a generated reply are ineligible.',
  joint:'An episode must meet both the native task criterion and the ten-word target throughout the conversation.',

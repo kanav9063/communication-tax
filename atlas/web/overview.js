@@ -74,8 +74,8 @@ export function overview(q={}){
      </section>
      <div class="vstack">${workload()}${archive()}</div>
    </div>
-   <section class="overview-note">${panelHead('What still needs testing','Each check links to the evidence and what remains open.',link('#quality','Review readiness','button'))}
-     ${info('<b>Before launching.</b> Verify provider access and repository tests, then measure sustained throughput. The timetable assumes four available machines. <a href="#quality">See readiness checks</a>','warn')}
+   <section class="overview-note">${panelHead('How did the work change?','Follow the evidence from the first check through to the final action.',link('#quality','Review readiness','button'))}
+     ${info('<b>Follow an action.</b> Did the solver call a tool it could use? Did the customer act? Was the repair verified? <a href="#behavior">Explore behavior by benchmark</a>')}
    </section>`;
   $('#show-models').onchange=e=>$('.heat').dataset.show=e.target.value;
 }

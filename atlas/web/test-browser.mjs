@@ -140,6 +140,17 @@ for(const [width,height] of [[1440,990],[390,844],[1100,830],[744,960],[320,675]
  await page.locator('[name=view]').selectOption('customer');
  await page.waitForFunction(()=>document.querySelectorAll('.event-draft').length===0);
  await shot('traces');
+ for(const s of ['bank','car','revised','sql','hil','verified','opening','dialogue','pro','published']){
+   await move('behavior?s='+s+'&m=haiku','.behavior-controls');
+   await page.waitForFunction(id=>document.querySelector('.behavior-controls select[name=s]')?.value===id,s);
+   assert.equal(await page.locator('.behavior-steps article').count(),3);
+   assert.ok(await page.locator('.behavior-dict article').count()>=6);
+   const links=await page.locator('.behavior-steps a').evaluateAll(all=>all.map(a=>a.getAttribute('href')));
+   assert.ok(links.every(h=>h.startsWith('#compare?')&&h.includes('s='+s+'&')&&h.includes('b=base')&&h.includes('metric=')));
+ }
+ await shot('behavior');
+ await page.locator('.behavior-steps article a').first().click();
+ await page.waitForFunction(()=>document.querySelector('#main select[name=metric]')?.value==='tau.cross_role');
  await move('review','.scale');
  assert.equal(await page.locator('#main table').first().locator('tbody tr').count(),9);
  await shot('review');

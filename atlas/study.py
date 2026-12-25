@@ -18,6 +18,7 @@ from comtax.placement import worker_for
 from comtax.plan import by_id, require, schedule
 from comtax.release import LIMITS
 from comtax.site import private_write
+from ops.intake import active, remaining
 from ops.qualification import capacity, order, qualify
 from ops.worker import ENVIRONMENTS, run_worker, worker_command
 
@@ -37,7 +38,9 @@ def select(rows, *, setting, model, wave, worker, repeat, offset, blocks):
             continue
         require(row["method"] == "solver", "Conditional edits need parent records")
         groups.setdefault(row["task"], []).append(row)
-    matched = list(groups.values())[offset : offset + blocks]
+    matched = [
+        [v for v in group if active(v)] for group in list(groups.values())[offset : offset + blocks]
+    ]
     require(
         offset >= 0 and len(matched) == blocks and blocks >= 1, "Insufficient registered blocks"
     )
@@ -53,7 +56,7 @@ def select(rows, *, setting, model, wave, worker, repeat, offset, blocks):
 def one(args, number, job):
     run = job["run"]
     output = args.root / "runs" / run
-    output.mkdir(mode=0o700, exist_ok=False)
+    output.mkdir(mode=0o700, parents=True, exist_ok=False)
     opt = Namespace(
         run=run,
         output=output,
@@ -144,6 +147,7 @@ def main(args):
         args.repeat == decision["repeat"] and args.offset == decision["offset"],
         "Unreviewed portion",
     )
+    rows = remaining(args.root, rows, decision)
     jobs = [
         order(
             row,

@@ -17,11 +17,13 @@ from comtax.ledger import digest
 from comtax.plan import by_id, read, require
 from comtax.release import LIMITS, code_receipt
 from comtax.site import private_write
+from ops.intake import active
 from ops.worker import ENVIRONMENTS, run_worker, verified_probes, worker_command
 
 
 def execute(args):
     row = by_id(args.run)
+    require(active(row), "Retired prompt")
     group = ENVIRONMENTS[row["setting"]]
     require(row["method"] == "solver", "Supply one independent noncoding solve")
     probes = verified_probes(row, args.probes)

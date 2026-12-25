@@ -455,3 +455,29 @@ body:has(#detail[open]){overflow:hidden}
  .batch-table td:nth-child(5):before{content:"Conflicts / rejected"}
  .scope-table {min-width:540px}
 }
+
+/* Behavioral questions. Keep the diagnostic sequence readable at mobile widths. */
+.behavior-controls,.behavior-steps,.behavior-dict {display:grid;gap:var(--gap);grid-template-columns:repeat(3,minmax(0,1fr))}
+.behavior-controls {grid-template-columns:1.15fr .82fr 1.2fr;margin:0 0 var(--gap)}
+.behavior-controls select,.behavior-controls .pick{width:100%;min-width:0}
+.behavior-path h2 {font-size:clamp(1.16rem,2.1vw,1.58rem);line-height:1.25;max-width:38em;margin:8px 0 22px}
+.behavior-steps article {border-top:3px solid var(--teal);background:var(--soft);padding:17px 18px;border-radius:4px 4px 10px 10px}
+.behavior-steps h3,.behavior-dict h3 {font-size:1rem;line-height:1.4;margin:0}
+.behavior-steps h3 span {display:inline-grid;place-content:center;background:var(--dark);color:#fff;width:24px;height:24px;border-radius:50%;font-size:.8rem;margin-right:9px}
+.behavior-steps p,.behavior-dict p,.behavior-review p,.behavior-summary p {color:var(--muted);font-size:.95rem;margin:8px 0 13px;line-height:1.55}
+.behavior-steps details {margin-top:16px;background:transparent;font-size:.87rem}
+.behavior-review,.behavior-summary {display:flex;align-items:baseline;gap:1.2em;padding-top:18px}
+.behavior-review strong {color:var(--teal);flex-shrink:0}
+.behavior-review p,.behavior-summary p {margin:0}
+.behavior-summary {align-items:center;justify-content:space-between;margin:0 0 var(--gap);padding:18px var(--pad);background:var(--mint);border-radius:10px}
+.behavior-summary .button {flex-shrink:0}
+.behavior-dict {grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}
+.behavior-dict article {padding-top:16px;border-top:1px solid var(--line)}
+@media(max-width:1020px){
+ .behavior-controls,.behavior-steps{gap:10px}
+ .behavior-steps article {padding:14px}
+}
+@media(max-width:760px){
+ .behavior-controls,.behavior-steps,.behavior-dict {grid-template-columns:1fr}
+ .behavior-review,.behavior-summary {flex-direction:column;align-items:flex-start;gap:8px}
+}

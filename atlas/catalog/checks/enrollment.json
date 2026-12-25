@@ -1,0 +1,65 @@
+{
+  "active": {
+    "P0_conditional": 3420,
+    "P0_solver": 35660,
+    "P1_solver": 14784,
+    "P2_conditional": 2520,
+    "P2_solver": 36008
+  },
+  "cells": 522,
+  "change": {
+    "basis": "After study start, remove the short unquantified prompt and its paired editor. Retain minimize words and the original assignments.",
+    "id": "2026-12-25-01",
+    "requested_utc": "2026-12-25T08:13:12Z",
+    "retired": [
+      "literal",
+      "literal-silent"
+    ]
+  },
+  "change_hash": "2abef4ce13c99c0c65287720494413389481c67654875853b36d37c8d0314250",
+  "plan": "581f18b9db94a96d9ddebd6fdcf2f6dcc1ab8e68f79a8eb8d53d956f64b4b900",
+  "records": 92392,
+  "retired": {
+    "P0_conditional": 684,
+    "P0_solver": 5316,
+    "P1_solver": 2464
+  },
+  "workers": {
+    "2": {
+      "P0": 9014,
+      "P1": 3324,
+      "P2": 9548,
+      "conditional": 1828,
+      "repeat1": 10950,
+      "repeat2": 10936,
+      "solver": 20058
+    },
+    "3": {
+      "P0": 9056,
+      "P1": 3312,
+      "P2": 9548,
+      "conditional": 1828,
+      "repeat1": 10950,
+      "repeat2": 10966,
+      "solver": 20088
+    },
+    "4": {
+      "P0": 10499,
+      "P1": 4080,
+      "P2": 9716,
+      "conditional": 1142,
+      "repeat1": 12148,
+      "repeat2": 12147,
+      "solver": 23153
+    },
+    "5": {
+      "P0": 10511,
+      "P1": 4068,
+      "P2": 9716,
+      "conditional": 1142,
+      "repeat1": 12148,
+      "repeat2": 12147,
+      "solver": 23153
+    }
+  }
+}
