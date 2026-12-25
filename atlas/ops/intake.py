@@ -139,6 +139,7 @@ def remaining(root, rows, decision):
             COMMUNICATOR_FRAGMENT,
             EARLY_DISPATCH_END,
             EMPTY_CLAUDE,
+            EMPTY_GEMMA,
             PARTIAL_OUTPUT,
             READ_TIMEOUT,
             SEAL_FAILED,
@@ -154,7 +155,7 @@ def remaining(root, rows, decision):
         frozen = json.loads((Path(root) / "incidents" / (run + ".json")).read_bytes())
         refusal = frozen.get("classification") in (SIMULATOR_REFUSAL, SIMULATOR_FRAGMENT)
         partial = frozen.get("classification") == PARTIAL_OUTPUT
-        empty = frozen.get("classification") == EMPTY_CLAUDE
+        empty = frozen.get("classification") in (EMPTY_CLAUDE, EMPTY_GEMMA)
         if (
             refusal
             or partial

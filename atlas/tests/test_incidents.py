@@ -63,6 +63,39 @@ class IncidentTests(TestCase):
             with self.assertRaises(ValueError):
                 verify_stop(copy)
 
+    def test_empty_gemma_terminal_needs_separate_review(self):
+        from comtax.plan import MODELS
+        from ops.incidents import EMPTY_GEMMA
+
+        events = sequence()
+        req, reply, _ = [e["payload"] for e in events[-3:]]
+        req["model"] = reply["model"] = MODELS["gemma"]["endpoint"]
+        req["body"] = {"provider": "maas"}
+        reply.update(
+            reasoning=dict(status="not_returned"), usage=dict(output=1, input=42, thinking=0)
+        )
+        raw = reply["raw"]
+        raw["usage"] = dict(completion_tokens=1, prompt_tokens=42, total_tokens=43)
+        choice = raw["choices"][0]
+        choice["index"] = 0
+        choice["message"]["reasoning_content"] = None
+        with self.assertRaises(ValueError):
+            verify_stop(events)
+        self.assertEqual(verify_stop(events, reviewed_empty=True), EMPTY_GEMMA)
+        for key, val in (
+            ("content", "answer"),
+            ("reasoning_content", "returned"),
+            ("refusal", "refused"),
+            ("tool_calls", [{}]),
+        ):
+            bad = deepcopy(events)
+            bad[2]["payload"]["raw"]["choices"][0]["message"][key] = val
+            with self.assertRaises(ValueError):
+                verify_stop(bad, reviewed_empty=True)
+        raw["usage"]["total_tokens"] += 1
+        with self.assertRaises(ValueError):
+            verify_stop(events, reviewed_empty=True)
+
     def test_length_requires_matching_budget(self):
         from ops.incidents import TOKEN_LIMIT
 

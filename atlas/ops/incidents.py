@@ -89,7 +89,10 @@ def verify_thinking_limit(events):
     return THINKING_LIMIT
 
 
-def verify_stop(events):
+EMPTY_GEMMA = "gemma-empty-stop-single-token/1"
+
+
+def verify_stop(events, *, reviewed_empty=False):
     require(
         len(events) >= 4 and [e["kind"] for e in events[-3:]] == ["request", "response", "failure"],
         "Unexpected terminal events",
@@ -125,10 +128,6 @@ def verify_stop(events):
         and response["model"] == request["model"],
         "Usable output or different stop",
     )
-    require(
-        response["reasoning"]["status"] == "returned" and response["reasoning"]["blocks"],
-        "No returned reasoning",
-    )
     [choice] = response["raw"]["choices"]
     msg = choice["message"]
     require(
@@ -141,6 +140,32 @@ def verify_stop(events):
         and not msg.get("function_call")
         and not msg.get("refusal"),
         "Raw text or action may have been lost",
+    )
+    if reviewed_empty:
+        # The provider can bill a single stop token and return no content at all.
+        # This is distinct from generation consumed by a returned reasoning block.
+        native = response["raw"]["usage"]
+        usage = response["usage"]
+        require(
+            not limited
+            and request["model"] == MODELS["gemma"]["endpoint"]
+            and request["body"]["provider"] == "maas"
+            and msg == dict(role="assistant", content=None, reasoning_content=None, tool_calls=None)
+            and response["reasoning"] == dict(status="not_returned")
+            and response["text"] == ""
+            and response["tools"] == []
+            and choice["index"] == 0
+            and type(native["completion_tokens"]) is int
+            and native["completion_tokens"] == usage["output"] == 1
+            and native["prompt_tokens"] == usage["input"] > 0
+            and native["total_tokens"] == usage["input"] + 1
+            and usage["thinking"] == 0,
+            "Different empty Gemma response",
+        )
+        return EMPTY_GEMMA
+    require(
+        response["reasoning"]["status"] == "returned" and response["reasoning"]["blocks"],
+        "No returned reasoning",
     )
     require(
         isinstance(msg["reasoning_content"], str) and msg["reasoning_content"].strip(),
@@ -492,7 +517,7 @@ def reviewed(folder, frozen):
         folder,
         reviewed_simulator_refusal=label in (SIMULATOR_REFUSAL, SIMULATOR_FRAGMENT),
         reviewed_partial=label == PARTIAL_OUTPUT,
-        reviewed_empty=label == EMPTY_CLAUDE,
+        reviewed_empty=label in (EMPTY_CLAUDE, EMPTY_GEMMA),
     )
 
 
@@ -583,7 +608,11 @@ def incident(
         elif reviewed_timeout:
             classification = verify_timeout(tx, bill["total"])
         elif reviewed_empty:
-            classification = verify_empty_claude(tx, row["model"])
+            classification = (
+                verify_stop(tx, reviewed_empty=True)
+                if row["model"] == "gemma"
+                else verify_empty_claude(tx, row["model"])
+            )
         elif reviewed_partial:
             classification = (
                 verify_partial_gemma(tx)
