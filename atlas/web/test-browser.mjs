@@ -28,6 +28,15 @@ if(process.argv[5]){
     assert.equal(r.status,201);
   }
 }
+const ref=await (await app.fetch(new Request('https://local.test/catalog.json'),{BUCKET:store})).json();
+const operations={schema:'comtax.workers/1',plan:ref.plan,workers:[2,3,4,5].map((id,i)=>{
+ const v=ref.checks.enrollment.workers[id];
+ return {id,at:Math.floor(Date.now()/1000)-200,slots:24,issues:0,complete:1000,incomplete:4,hold:0,running:23,queued:510,
+ unstarted:v.solver+v.conditional-1537,core:810,primary:[3206,3320,7967,7979][i],
+ hour:110,saved:950,receipts:1004,calls:12345,cents:35120,unknown:0,disk:845,memory:183};
+})};
+const writeOps=await app.fetch(new Request('https://local.test/api/workers',{method:'PUT',headers:{'Content-Type':'application/json','X-ComTax-Write':'journal-v1'},body:JSON.stringify(operations)}),{BUCKET:store});
+assert.equal(writeOps.status,201);
 const server=local(store);
 const listen=await new Promise(resolve=>server.listen(0,'127.0.0.1',()=>resolve('http://127.0.0.1:'+server.address().port+'/')));
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BINARY, args:['--disable-gpu']});
@@ -47,7 +56,7 @@ for(const [width,height] of [[1440,990],[390,844],[1100,830],[744,960],[320,675]
  };
  await page.goto(listen);
  await page.waitForSelector('.heat td a');
- await page.getByRole('button',{name:/Updated .*Refresh private records/}).waitFor();
+ await page.getByRole('button',{name:/Fetched .*Refresh private records/}).waitFor();
  assert.equal(await page.locator('.heat td a').count(),24);
  if(width===1440){
    outage=true;
@@ -59,7 +68,7 @@ for(const [width,height] of [[1440,990],[390,844],[1100,830],[744,960],[320,675]
    await page.unroute('**/api/status');
    outage=false;
    await page.locator('[data-act="refresh"]').click();
-   await page.getByRole('button',{name:/Updated .*Refresh private records/}).waitFor();
+   await page.getByRole('button',{name:/Fetched .*Refresh private records/}).waitFor();
    assert.notEqual(await progress.innerText(),'Unavailable');
  }
  await shot('overview');
@@ -178,8 +187,10 @@ for(const [width,height] of [[1440,990],[390,844],[1100,830],[744,960],[320,675]
  assert.ok((await page.locator('#main').innerText()).includes('Across models'));
  await move('runplan','#core-stats');
  assert.equal(await page.locator('#core-stats strong').first().innerText(),'22,472');
- assert.equal(await page.locator('.runlist tbody tr').count(),12);
- assert.equal(await page.locator('.runlist tbody tr').first().locator('td').first().innerText(),'10,472');
+ assert.equal(await page.locator('.runlist:not(#worker-snapshot) tbody tr').count(),12);
+ assert.equal(await page.locator('#worker-snapshot tbody tr').count(),8);
+ assert.match(await page.locator('#worker-snapshot').innerText(),/4,000 completed/);
+ assert.equal(await page.locator('.runlist:not(#worker-snapshot) tbody tr').first().locator('td').first().innerText(),'10,472');
  assert.ok(await page.locator('.runlist .scroll').evaluateAll(list=>list.every(e=>e.scrollWidth<=e.clientWidth+1)));
  await shot('runplan');
  await move('quality','.gate');

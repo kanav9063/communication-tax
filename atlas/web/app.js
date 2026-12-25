@@ -55,22 +55,22 @@ async function refresh(force=false){
   if(document.hidden&&!force)return;
   const stamp=++live.request,first=!live.stamp;
   if(force||first)$('#sync').textContent='Checking receipts…';
-  const prev=JSON.stringify([live.records,live.reviews]),previousReady=live.ready;
+  const prev=JSON.stringify([live.records,live.reviews,live.workers]),previousReady=live.ready;
   try{
     const obj=await api('/api/status',AbortSignal.timeout(12000));
     if(stamp!==live.request)return;
     if(obj.plan!==D.plan||!obj.all||typeof obj.all!=='object'||Array.isArray(obj.all))throw Error('Catalog changed');
-    live.records=obj.all;live.reviews=obj.reviews||{};live.ready=true;live.error='';
+    live.records=obj.all;live.reviews=obj.reviews||{};live.workers=obj.workers||null;live.ready=true;live.error='';
   }catch(e){
     if(stamp!==live.request)return;
     live.error=e.name==='TimeoutError'?'Timed out':'Sync unavailable';
-    live.ready=false;live.records={};live.reviews={};
+    live.ready=false;live.records={};live.reviews={};live.workers=null;
   }
   live.stamp=new Date();
-  const status=live.ready?'Updated '+live.stamp.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):live.error;
+  const status=live.ready?'Fetched '+live.stamp.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):live.error;
   $('#sync').innerHTML=`<button data-act="refresh" type="button" title="Refresh private records" aria-label="${esc(status)}. Refresh private records"><span>${esc(status)}</span>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg></button>`;
-  if((force||first||previousReady!==live.ready||prev!==JSON.stringify([live.records,live.reviews]))&&['overview','matrix','traces','cell','compare','review','behavior','goals','runplan'].includes(current())){
+  if((force||first||previousReady!==live.ready||current()==='runplan'&&live.workers?.workers.some(v=>Date.now()/1000-v.at>7200)&&!$('#worker-snapshot')?.textContent.includes('over two hours old')||prev!==JSON.stringify([live.records,live.reviews,live.workers]))&&['overview','matrix','traces','cell','compare','review','behavior','goals','runplan'].includes(current())){
     if(!$('#detail').open&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))render(true);
     else document.body.dataset.refresh='pending';
   }

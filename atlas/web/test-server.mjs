@@ -103,3 +103,27 @@ if(process.argv[2]){
   assert.equal(all.length,16);assert.equal(all.reduce((n,[,v])=>n+v.done,0),9856);
 }
 console.log('PASS · 3 budget scenarios, plan and lane checks, sealed writes, interrupted update, retries, rescore and trace retrieval'+(process.argv[2]?', 16 archived conditions':''));
+
+const publishHealth=(q,more={})=>fetchApp('/api/workers',{method:'PUT',headers:{'Content-Type':'application/json','X-ComTax-Write':'journal-v1',...more},body:JSON.stringify(q)});
+const snapshot={
+  schema:'comtax.workers/1',plan:d.plan,
+  workers:[2,3,4,5].map((id,i)=>{
+    const v=d.checks.enrollment.workers[id];
+    return {id,at:Math.floor(Date.now()/1000)-10,slots:2,issues:0,complete:1,incomplete:1,hold:0,running:2,queued:10,
+      unstarted:v.solver+v.conditional-14,core:1,primary:[3206,3320,7967,7979][i],
+      hour:2,saved:1,receipts:2,calls:15,cents:11,unknown:0,disk:820,memory:88};
+  })
+};
+assert.equal((await read('/api/status')).workers,null);
+assert.equal((await publishHealth(snapshot,{Origin:'https://other.test'})).status,403);
+assert.equal((await publishHealth(snapshot)).status,201);
+assert.equal((await publishHealth(snapshot)).status,200);
+assert.deepEqual((await read('/api/status')).workers,snapshot);
+const variant=(values)=>({...snapshot,workers:snapshot.workers.map((w,i)=>i? w:{...w,...values})});
+for(const x of [{id:3},{core:2},{at:Date.now()},{queued:11},{saved:3},{note:'private text'},{at:0},{disk:-4}])
+  assert.equal((await publishHealth(variant(x))).status,422);
+assert.equal((await publishHealth(variant({at:snapshot.workers[0].at-1}))).status,409);
+assert.equal((await publishHealth(variant({disk:840}))).status,409);
+assert.equal((await publishHealth({...snapshot,workers:snapshot.workers.slice(1)})).status,422);
+assert.deepEqual((await read('/api/status')).workers,snapshot);
+console.log('PASS · worker scope, counts, freshness, receipt totals, retry and readback');

@@ -1,4 +1,5 @@
 import {D,S,P,counts,settings,pc,usd,fmt,count,live,tally,rec,esc,inside,label,link,stat,meter,panelHead,sum,info,$} from './shared.js';
+import {workerBrief} from './workers.js';
 function matrix(view){
   const mode=view==='jobs'?'jobs':view==='done'?'done':'arms';
   const bins={};let max=1;
@@ -47,7 +48,8 @@ function workload(){
     <div class="phasebar">${S.waves.map((w,i)=>`<i class="${colors[i]}" style="flex:${P[w.id+'_solver']+(P[w.id+'_conditional']||0)}"></i>`).join('')}</div>
     <div class="phases">${S.waves.map((w,i)=>`<a title="${esc(w.descr)}" href="${inside('matrix',{w:w.id})}"><i class="key ${colors[i]}"></i>${w.name}<b>${count(P[w.id+'_solver']+(P[w.id+'_conditional']||0))}</b></a>`).join('')}</div>
     <div class="divider"></div>
-    <div class="pair"><div><small>API estimate</small><strong>${usd(D.estimates.planning.api)}</strong></div><div><small>Four VMs</small><strong>${fmt(D.estimates.planning.wall)} h</strong></div></div>
+    <div class="pair"><div><small>Main forecast</small><strong>${usd(8036)}</strong></div><div><small>Full forecast</small><strong>${usd(21628)}</strong></div></div>
+    ${workerBrief()}
     ${link('#runplan','View priorities and progress','text-link')}</section>`;
 }
 export function overview(q={}){

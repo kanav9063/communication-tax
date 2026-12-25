@@ -301,6 +301,43 @@ async function inspectReview(r,index){
   return r.runtime===DATA.runtime&&r.plan===DATA.plan&&r.expected===expected&&r.completed===completed
     &&r.attempts===attempts&&r.missing===expected-present&&r.root===await sha(JSON.stringify(ids));
 }
+async function saveWorkers(request,bucket){
+  const origin=request.headers.get('Origin');
+  check(!origin||origin===new URL(request.url).origin,'Origin mismatch',403);
+  check(request.headers.get('X-ComTax-Write')==='journal-v1'&&request.headers.get('Content-Type')==='application/json','Use the journal publisher',415);
+  check(Number(request.headers.get('Content-Length')||0)<=4096,'Report too large',413);
+  const raw=await request.text();
+  check(enc.encode(raw).length<=4096,'Report too large',413);
+  let data;
+  try{data=JSON.parse(raw)}catch{throw new Invalid('Invalid worker report',400)}
+  fields(data,['schema','plan','workers']);
+  check(data.schema==='comtax.workers/1'&&data.plan===DATA.plan&&Array.isArray(data.workers)&&data.workers.length===4);
+  const key=root+'last-workers';
+  const prior=await bucket.get(key);
+  const before=prior?await prior.json():null;
+  const states=['complete','incomplete','hold','running','queued','unstarted'];
+  const names=['id','at',...states,'core','primary','slots','issues','hour','saved','receipts','calls','unknown','cents','disk','memory'];
+  const observed=data.workers.map((v,i)=>{
+    fields(v,names);
+    const placement=DATA.checks.enrollment.workers[i+2];
+    check(v.id===i+2&&names.every(k=>integer(v[k],1e12)),'Only numeric worker counts are accepted');
+    check(states.reduce((n,k)=>n+v[k],0)===placement.solver+placement.conditional,'Wrong assigned total');
+    check(v.core<=v.complete&&v.core<=v.primary&&v.primary===[3206,3320,7967,7979][i],'Wrong priority counts');
+    check(v.receipts>=v.complete+v.incomplete+v.hold&&v.saved<=v.receipts&&v.unknown<=v.receipts,'Wrong receipt totals');
+    check(v.at>0&&v.at*1000<=Date.now()+300000&&v.slots<=80,'Invalid time or slots');
+    if(before)check(v.at>=before.workers[i].at,'Stale worker snapshot',409);
+    return v.at;
+  });
+  check(Math.max(...observed)-Math.min(...observed)<=300,'Read the four machines together');
+  if(before&&observed.every((n,i)=>n===before.workers[i].at)){
+    check(JSON.stringify(before)===JSON.stringify(data),'Conflicting observations',409);
+    return json({status:'unchanged'});
+  }
+  const saved=await bucket.put(key,raw,{onlyIf:prior?{etagMatches:prior.etag}:{etagDoesNotMatch:'*'}});
+  check(saved,'Refresh worker status',409);
+  return json({status:'saved'},201);
+}
+
 async function saveReview(request,bucket){
   const origin=request.headers.get('Origin');
   check(!origin||origin===new URL(request.url).origin,'Origin mismatch',403);
@@ -340,13 +377,14 @@ async function handle(request,env) {
   const bucket=env.BUCKET;
   if(!bucket)return json({error:'Storage unavailable'},503);
   if(path==='/api/dialogue')return dialogue(request,url,bucket);
+  if(path==='/api/workers')return request.method==='PUT'?saveWorkers(request,bucket):json({error:'Unsupported method'},405);
   if(path==='/api/reviews')return request.method==='PUT'?saveReview(request,bucket):json({error:'Unsupported method'},405);
   if(path==='/api/evidence')return request.method==='PUT'?ingest(request,bucket):json({error:'Unsupported method'},405);
   if(request.method!=='GET')return json({error:'Unsupported method'},405);
   if(path==='/api/status'){
-    const [all,reviews]=await Promise.all([summaries(bucket,'index'),summaries(bucket,'reviews')]);
+    const [all,reviews,latest]=await Promise.all([summaries(bucket,'index'),summaries(bucket,'reviews'),bucket.get(root+'last-workers')]);
     for(const r of Object.values(reviews))r.current=await inspectReview(r,all);
-    return json({plan:DATA.plan,all,reviews});
+    return json({plan:DATA.plan,all,reviews,workers:latest?await latest.json():null});
   }
   if(path==='/api/cell'||path==='/api/trace'){
     const lane=url.searchParams.get('lane'),cell=url.searchParams.get('cell');

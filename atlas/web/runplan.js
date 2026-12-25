@@ -1,3 +1,4 @@
+import {workerTable} from './workers.js';
 /** Priority is based on the question a comparison answers, never past outcomes. */
 import {D,S,P,$,live,rec,stat,count,pc,link,inside,title,panelHead,info,table,details,usd,fmt,sum} from './shared.js';
 
@@ -57,6 +58,7 @@ export function runplan(){
   </div>
   <div class="vstack">
     ${info('Counts come from the last synchronized study receipts. They include correct and incorrect answers. Pilots, scripted checks and the retired “Be concise” pair are separate. A closed record can still need review.')}
+    ${workerTable()}
     ${section('1 · Main comparisons','Gemma 4 26B and Haiku 5.5. The same 154 Telecom faults appear under both manuals. Banking adds 96 distinct cases.',primary)}
     <section class="panel pad"><h2>One comparison at a time</h2>
       <p>Compare the original prompt and a spelling control with five ways of requesting shorter replies. We test Minimize, the 25/100 guideline, Caveman, a ten-word limit and a ten-word limit with additional formatting rules.</p>
@@ -74,7 +76,7 @@ export function runplan(){
      <p>Record the instruction, the message the user received, the solver’s actions and the task outcome. A shorter answer can still miss the limit. Report the share meeting both goals on the same assignments.</p>
      <p>Without a conversation, an editor can only change the final message of a completed baseline. Link the edit to that baseline. No new task score is possible.</p>
      ${details('What happens on a failure?',`<p>Keep incorrect answers and all failed attempts. Check the original journal and a restored copy. An empty provider response remains incomplete. Broken graders, missing records or repeated failures pause the affected group. Never change a model or a prompt inside a comparison.</p>`)}
-     ${details('How much time is reserved?',`<p>With all four workers available the initial plan estimates ${fmt(time.planning.wall)} hours and ${usd(time.planning.api)} in API usage. The slow scenario is ${fmt(time.slow.wall)} hours and ${usd(time.slow.api)}. These assume available endpoints, ready images and sufficient capacity. They exclude manual review. Current throughput and billing can differ.</p>${link('#capacity','Adjust capacity assumptions','text-link')}`)}
+     ${details('How much time is reserved?',`<p>The Dec 25 forecast, based on 1,347 early assignments, allows about $8,036 for the main comparisons including a 15% reserve. Applying that revision to the original plan yields about $21,628 for the full roster. The estimated minimum is 83 hours at ten minutes per coding task or 115 hours at twenty. Actual wall time can be longer. The original calculator estimates ${fmt(time.planning.wall)} hours and ${usd(time.planning.api)} in API usage. The slow scenario is ${fmt(time.slow.wall)} hours and ${usd(time.slow.api)}. These assume available endpoints, ready images and sufficient capacity. They exclude manual review. Current throughput and billing can differ.</p>${link('#capacity','Adjust capacity assumptions','text-link')}`)}
      <div class="buttons">${link('#behavior','Actions by benchmark')}${link('#review','Scoring and audit')}</div>
     </section>
   </div>`;
