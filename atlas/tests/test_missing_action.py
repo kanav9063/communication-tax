@@ -60,6 +60,47 @@ class MissingActionTests(TestCase):
     def setUp(self):
         self.row = by_id("bank.gemma.base.001.1")
 
+    def test_tool_use_stop_with_only_claude_text(self):
+        row = by_id("published.opus.base.001.1")
+        tx = example()
+        req, res, _ = (e["payload"] for e in tx[-3:])
+        req["model"] = res["model"] = MODELS["opus"]["endpoint"]
+        req["body"]["provider"] = "claude"
+        res.update(
+            raw=dict(
+                model=req["model"],
+                role="assistant",
+                type="message",
+                stop_reason="tool_use",
+                content=[dict(type="thinking", thinking=""), dict(type="text", text=res["text"])],
+                usage=dict(input_tokens=7, cache_read_input_tokens=4, output_tokens=14),
+            ),
+            reasoning=dict(status="not_returned"),
+            stop="tool_use",
+            usage=dict(input=11, output=14, cache_read=4, cache_write=0),
+        )
+        self.assertEqual(verify_missing_action(tx, row), MISSING_ACTION)
+        for field, value in (
+            ("content", []),
+            ("content", [dict(type="text", text="different")]),
+            ("content", [dict(type="tool_use", id="1", name="get", input={})]),
+            ("content", [dict(type="text", text=res["text"], input={})]),
+            ("stop_details", {"refusal": True}),
+            ("stop_reason", "max_tokens"),
+            ("model", "wrong"),
+            ("usage", dict(input_tokens=11, output_tokens=14)),
+        ):
+            bad = deepcopy(tx)
+            bad[-2]["payload"]["raw"][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                verify_missing_action(bad, row)
+        bad = deepcopy(tx)
+        bad[-3]["payload"]["role"] = "simulator"
+        with self.assertRaises(ValueError):
+            verify_missing_action(bad, row)
+        with self.assertRaises(ValueError):
+            verify_missing_action(tx, self.row)
+
     def test_explicit_review_required(self):
         tx = example()
         self.assertEqual(verify_missing_action(tx, self.row), MISSING_ACTION)
