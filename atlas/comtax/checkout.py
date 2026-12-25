@@ -62,17 +62,24 @@ class Config:
 
 
 class Box:
-    def __init__(self, config, scratch, *, fixture=False):
+    def __init__(self, config, scratch, *, fixture=False, verifier=False):
         config.check()
         self.cfg = config
         self.scratch = scratch
         self.fixture = fixture
+        self.verifier = verifier
         self.cid = None
         self.started = None
 
     def args(self):
         c = self.cfg
         flags = ["--read-only"] if self.fixture else []
+        if self.verifier:
+            uid, gid = c.user.split(":")
+            for dest, size in [("/tests", 64), ("/logs/verifier", 128)]:
+                flags.extend(
+                    ["--tmpfs", f"{dest}:rw,noexec,nosuid,nodev,uid={uid},gid={gid},size={size}m"]
+                )
         return [
             "docker",
             "run",
@@ -217,8 +224,9 @@ class Box:
             "timeout" in argv[0] or status in (124, 137) or b"Error response from daemon" in stderr
         ):
             raise Incomplete("Workspace command did not finish")
+        stream = stdout if merged else stderr
         if status and (
-            b"Error response from daemon" in stderr or b"OCI runtime exec failed" in stderr
+            b"Error response from daemon" in stream or b"OCI runtime exec failed" in stream
         ):
             raise Incomplete("Workspace disconnected")
         result = dict(status=status, stdout=stdout.decode("utf8"), stderr=stderr.decode("utf8"))

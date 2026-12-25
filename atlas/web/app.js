@@ -34,6 +34,7 @@ $('#railfoot').innerHTML=`<div class="plan-id"><span>Catalog v2</span>${control(
 $('#source').innerHTML=external(S.references.github,'GitHub','button');
 function closeMenu(){document.body.classList.remove('openmenu');$('#menu').setAttribute('aria-expanded','false')}
 function render(stay=false){
+  delete document.body.dataset.refresh;
   const k=current();
   if(!stay){closeMenu();$('#detail').close();window.scrollTo(0,0)}
   nav();
@@ -48,31 +49,33 @@ async function refresh(force=false){
   if(document.hidden&&!force)return;
   const stamp=++live.request,first=!live.stamp;
   if(force||first)$('#sync').textContent='Checking receipts…';
-  const prev=JSON.stringify(live.records);
+  const prev=JSON.stringify(live.records),previousReady=live.ready;
   try{
     const obj=await api('/api/status',AbortSignal.timeout(12000));
     if(stamp!==live.request)return;
-    if(obj.plan!==D.plan)throw Error('Catalog changed');
+    if(obj.plan!==D.plan||!obj.all||typeof obj.all!=='object'||Array.isArray(obj.all))throw Error('Catalog changed');
     live.records=obj.all;live.ready=true;live.error='';
   }catch(e){
     if(stamp!==live.request)return;
     live.error=e.name==='TimeoutError'?'Timed out':'Sync unavailable';
-    live.ready=false;
+    live.ready=false;live.records={};
   }
   live.stamp=new Date();
   const status=live.ready?'Updated '+live.stamp.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):live.error;
   $('#sync').innerHTML=`<button data-act="refresh" type="button" title="Refresh private records" aria-label="${esc(status)}. Refresh private records"><span>${esc(status)}</span>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg></button>`;
-  if((force||first||prev!==JSON.stringify(live.records))&&['overview','matrix','traces','cell','compare'].includes(current())){
-    if(!$('#detail').open&&!['INPUT','SELECT'].includes(document.activeElement.tagName))render(true);
+  if((force||first||previousReady!==live.ready||prev!==JSON.stringify(live.records))&&['overview','matrix','traces','cell','compare'].includes(current())){
+    if(!$('#detail').open&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))render(true);
     else document.body.dataset.refresh='pending';
   }
 }
 $('#menu').onclick=()=>$('#menu').setAttribute('aria-expanded',String(document.body.classList.toggle('openmenu')));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
-$('#detail').addEventListener('close',()=>{
- if(document.body.dataset.refresh){delete document.body.dataset.refresh;render(true)}
-});
+function releaseRefresh(){
+ if(document.body.dataset.refresh&&!$('#detail').open&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))render(true);
+}
+$('#detail').addEventListener('close',releaseRefresh);
+document.addEventListener('focusout',()=>{if(document.body.dataset.refresh)setTimeout(releaseRefresh,0)});
 document.addEventListener('click',e=>{
   const a=e.target.closest('a');
   if(a){

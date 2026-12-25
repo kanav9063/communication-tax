@@ -67,12 +67,16 @@ python3 verify_parsers.py "$inputs" "$out/parsers.json" --all
 python3 verify_pro.py "$inputs/pro-snapshot" 0 "$out/pro.json"
 python3 verify_pro_parsers.py "$inputs/pro-snapshot" 0 "$out/pro-parsers.json"
 python3 verify_repo_flow.py "$inputs" "$out/repositories.sqlite" 0 "$out/repositories.json"
+python3 verify_image_flow.py "$inputs" "$out/image-flow.json" --all
 
 # Native tau2 package and the matching data directory.
 python3 -m comtax.environment tau "$inputs/tau2-bench"
 python3 verify_tau.py --native 0 "$out/native.json"
 python3 verify_bindings.py tau "$inputs"
 python3 verify_tau_flow.py "$out/telecom" --all
+python3 verify_banking.py "$out/bank1.json" --all
+python3 verify_banking.py "$out/bank2.json" --all
+python3 verify_banking.py "$out/bank-compare.json" --compare "$out/bank1.json" "$out/bank2.json"
 
 # CAR package, pinned mock data and Base splits.
 python3 -m comtax.environment car "$car" --mock "$mock"
@@ -100,6 +104,27 @@ The archive-only helpers check earlier material and require the original records
 
 - **Telecom.** The 154 cases reuse a prior subset. They include 140 picture-message and 14 mobile-data tasks. None pass on initial state alone. The revision applies six manual edits and one payment-policy edit. It is an intervention, with the published manual as the primary reference.
 - **Banking.** The loader reads the individual tasks. Thirteen entries differ from the combined JSON, including three reference action changes. Report 87 database and nine action tasks. Retain task_005. Exclude task_102 from this cohort because it adds a natural-language assertion.
+- **Search timing.** Two processes repeated a fixed search and grep for every selected account, rotating eight query terms. All 96 pairs matched in document content, scores and order. [Three pairs](../catalog/checks/banking.json) differed in the timing footer. The live worker preserves that text. Only a comparison of scripted runs isolates the final timing line, and only for the confirmed `KB_search` tool. Token-identical histories therefore require a separate frozen replay.
 - **CAR.** Eight empty traces matched target state alone. Retain action and policy checks. Three training references reached the expected state but failed automatic policy evaluation. Additional lookups resolve base_26 and base_44. Preserving a tool batch resolves base_92. Leave the official task data unchanged. The upstream output-string component is unset. The offline policy responses are scripted.
 - **SQL.** The judge returns a blocker ID. The adapter supplies the registered answer at most twice per blocker. A nonexistent key or malformed response is an incident. The native grader checks query results. The solver scaffold and tools are controlled by this study.
 - **Coding.** The hard subset is the 45 matched issues labeled 1–4 hours or more than four hours. The 51 Pro problems are separate. Verified and Pro parser checks use simulated logs. A synthetic Git repair exercises fresh checkouts. These tests alone do not establish that any official issue image can grade a real patch. Verify the base outcome, a known correct change, a wrong or empty patch and all required tests before trusting an image.
+
+## Qualify an actual issue
+
+The [rehearsal](../catalog/checks/image-flow.json) uses scripted command output. It checks the control protocol on 96 issues covering 2,474 target tests and 8,992 regression tests. It confers no permission to run an image. The [checkout test](../catalog/checks/checkout.json) runs an actual repair on a tiny local repository. Only the verifier gets private, initially empty test and log directories.
+
+On a separate authorized worker, prepare the original issue image locally under a nonroot UID, with a clean writable checkout and its dependencies available offline. Record its immutable image ID, upstream image digest and build instructions. Run both controls in separate containers. Use a new private output directory.
+
+```sh
+python3 verify_image.py "$inputs" verified "$issue" "$config" "$out/verified-check"
+python3 verify_image.py "$inputs" pro "$pro_issue" "$pro_config" "$out/pro-check"
+```
+
+Each configuration is JSON matching `comtax.checkout.Config`. Provide only the operator's own local image ID, a task-specific `codex-…` prefix, the first of two available consecutive container numbers, checkout directory, nonroot numeric UID:GID, CPU count, memory in GiB and timeout in seconds. Use `/testbed` for Verified and the actual checkout root for Pro. Pro's task files request one CPU, four GiB and 3,000 seconds for each verifier. Its upstream grader allows network access. An offline result is a separate reproduction until equivalence has been established.
+
+1. Run the tests on the original checkout. Require every target to fail and every specified regression test to pass.
+2. Apply the pinned reference patch to a fresh checkout. Require all expected tests and independent scores to agree. Record the two distinct container identities and both private reports.
+3. Verify the receipt against the exact task, base, source and image configuration. Each solver patch goes into a third clean evaluation container independent of its workspace. The solver never sees the control files.
+4. An empty submission earns zero. An unappliable nonempty diff from the same image, missing dependencies, an incomplete report, disagreement or timeout requires investigation. Retain diagnostics and keep that attempt out of the task-success denominator until resolved.
+
+Keep all control failures in the coverage report. For example, a case with a target already passing can fail this conservative check even if the upstream benchmark accepts it. A failed check leaves that problem unresolved. Do not replace it with a different issue after scoring.

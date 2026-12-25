@@ -38,7 +38,8 @@
     "initialized": 97,
     "policy_search_repeated": true,
     "reference_exceptions": {},
-    "search_digest": "94892598537bab7215e9386a8684f43e3f357d9cc7c5d2a41b88791c9ba4de64"
+    "search_text_digest": "f46b60f07ba7883a07116adf6d0f3e16bbf722911f28bd1645fb94b74bc8e126",
+    "timing_returned": true
   },
   "telecom": {
     "empty_passes": 0,

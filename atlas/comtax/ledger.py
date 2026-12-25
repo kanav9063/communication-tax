@@ -180,15 +180,24 @@ class Ledger:
     def attempts(self):
         return list(self.db.execute("SELECT aid,lane,run,attempt FROM attempts ORDER BY rowid"))
 
-    def trace(self, aid):
+    def since(self, aid, offset, previous):
+        """Check a newly committed suffix against an independently retained prefix head."""
+        if (
+            type(offset) is not int
+            or offset < 0
+            or not re.fullmatch("[0-9a-f]{64}", previous)
+            or (offset == 0) != (previous == "0" * 64)
+        ):
+            raise ValueError("Invalid resume point")
         rows = []
-        prev = "0" * 64
+        prev = previous
         for seq, kind, parent, h, data in self.db.execute(
-            "SELECT seq,kind,prev,hash,data FROM events WHERE aid=? ORDER BY seq", (aid,)
+            "SELECT seq,kind,prev,hash,data FROM events WHERE aid=? AND seq>=? ORDER BY seq",
+            (aid, offset),
         ):
             r = json.loads(zlib.decompress(data))
             if (
-                seq != len(rows)
+                seq != offset + len(rows)
                 or seq != r["seq"]
                 or parent != prev
                 or r["prev"] != prev
@@ -199,6 +208,10 @@ class Ledger:
                 raise ValueError("Trace integrity failed")
             prev = h
             rows.append(dict(**r, hash=h))
+        return rows
+
+    def trace(self, aid):
+        rows = self.since(aid, 0, "0" * 64)
         if not rows:
             raise KeyError(aid)
         p = rows[0]["payload"]

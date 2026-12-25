@@ -29,8 +29,9 @@ try{
 for(const [width,height] of [[1440,990],[390,844],[1100,830],[744,960],[320,675]]){
  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
  page.setDefaultTimeout(6000);
+ let outage=false;
  page.on('pageerror',e=>issues.push('exception '+e.message));
- page.on('console',e=>{if(e.type()==='error')issues.push(e.text().slice(0,180))});
+ page.on('console',e=>{if(outage&&e.text().includes('503')&&e.location().url.endsWith('/api/status'))return;if(e.type()==='error')issues.push(e.text().slice(0,180))});
  const shot=async name=>{
    await page.evaluate(()=>document.fonts.ready);
    const excess=await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);
@@ -41,6 +42,19 @@ for(const [width,height] of [[1440,990],[390,844],[1100,830],[744,960],[320,675]
  await page.waitForSelector('.heat td a');
  await page.getByRole('button',{name:/Updated .*Refresh private records/}).waitFor();
  assert.equal(await page.locator('.heat td a').count(),24);
+ if(width===1440){
+   outage=true;
+   await page.route('**/api/status',r=>r.fulfill({status:503,contentType:'application/json',body:'{}'}));
+   await page.locator('[data-act="refresh"]').click();
+   await page.locator('#sync').getByText('Sync unavailable').waitFor();
+   const progress=page.locator('.stat').filter({hasText:'Study progress'}).locator('strong');
+   assert.equal(await progress.innerText(),'Unavailable');
+   await page.unroute('**/api/status');
+   outage=false;
+   await page.locator('[data-act="refresh"]').click();
+   await page.getByRole('button',{name:/Updated .*Refresh private records/}).waitFor();
+   assert.notEqual(await progress.innerText(),'Unavailable');
+ }
  await shot('overview');
  if(width<=720){
    for(const [value,n] of [['llama',2],['other',2],['all',24],['primary',20]]){

@@ -66,6 +66,7 @@ class PrivateMirror:
         if not files:
             raise SyncError("No packets selected")
         items = []
+        expected = {}
         for path in files:
             if path.is_symlink() or path.stat().st_size >= 1000000:
                 raise SyncError("Invalid packet file")
@@ -78,6 +79,27 @@ class PrivateMirror:
                 or path.name != p["cell"] + "." + hashlib.sha256(b).hexdigest() + ".json"
             ):
                 raise SyncError("Packet does not match the requested lane, digest or plan")
+            cell = p["cell"]
+            if lane == "archive":
+                if cell in expected:
+                    raise SyncError("Duplicate archive packet")
+                expected[cell] = p["rows"]
+            else:
+                planned = expected.setdefault(cell, {})
+                for row in p["rows"]:
+                    k = (row["run"], row["attempt"])
+                    if k in planned:
+                        raise SyncError(
+                            "Duplicate attempt in one export. Publish a fresh snapshot."
+                        )
+                    deliveries = [v["words"] for v in row["events"] if v["kind"] == "delivery"]
+                    planned[k] = {
+                        **{key: row[key] for key in ("head", "ended", "status", "outcome")},
+                        "words": sum(deliveries),
+                        "messages": len(deliveries),
+                        "flags": len(row["flags"]),
+                        "scoreIds": sorted(s["id"] for s in row["scores"]),
+                    }
             items.append(
                 (
                     min((row["ended"] for row in p["rows"]), default="")
@@ -107,10 +129,31 @@ class PrivateMirror:
         final = self.request("/api/status")
         if final["plan"] != state["plan"]:
             raise SyncError("Catalog revision changed")
+        verified = 0
         for cell in last:
             if lane + "/" + cell not in final["all"]:
                 raise SyncError("Missing published cell")
-        return {"cells": len(last), "packets": len(items), "updates": saved, "lane": lane}
+            view = self.request("/api/cell?" + urlencode(dict(lane=lane, cell=cell)))
+            rows = view.get("rows", [])
+            if lane == "archive":
+                if rows != expected[cell]:
+                    raise SyncError("Archive readback differs")
+            else:
+                actual = {(r["run"], r["attempt"]): r for r in rows}
+                if len(actual) != len(rows):
+                    raise SyncError("Duplicate remote attempt")
+                for key, fields in expected[cell].items():
+                    found = actual.get(key)
+                    if found is None or any(found.get(k) != v for k, v in fields.items()):
+                        raise SyncError("Published attempt or score IDs differ from the export")
+            verified += len(expected[cell])
+        return {
+            "cells": len(last),
+            "packets": len(items),
+            "updates": saved,
+            "verified": verified,
+            "lane": lane,
+        }
 
     def dialogues(self, folder, one=False):
         """Allow only the exact independently reviewed projections named by the private Site."""

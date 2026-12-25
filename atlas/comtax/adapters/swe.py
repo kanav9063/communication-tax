@@ -148,6 +148,23 @@ def check_grade(setting, task, report, patch, identity):
             report.get("evaluator") and report["evaluator"] != identity["workspace"],
             "Grade requires a fresh evaluation container",
         )
+    if "qualification" in identity:
+        require(
+            report.get("qualification") == identity["qualification"]
+            and report.get("control") is False,
+            "Missing or wrong image qualification",
+        )
+    if report.get("no_submission"):
+        require(
+            patch == ""
+            and report.get("applied") is False
+            and report.get("completed") is False
+            and report["reward"] == 0
+            and report.get("control") is False,
+            "A blank submission must have no execution and no success",
+        )
+        return 0, {"pass": False, "reason": "empty_patch", "executed": False}
+    require(patch and report.get("control", False) is False, "A control cannot supply a grade")
     if setting == "pro":
         require(
             report["source"] == identity["source"] and report["completed"] is True,
@@ -204,6 +221,14 @@ def run(
         opening, driver, source = inputs(root, setting, task)
         frozen = pin(row, repo_identity((opening, driver, source)))
         identity = workspace.identity()
+        if lane != "fixture":
+            require(
+                identity.get("qualification")
+                and identity.get("workspace")
+                and metadata.get("image_digest") == identity.get("image")
+                and not getattr(workspace, "scripted", True),
+                "Workspace does not match a qualified image and release",
+            )
         require(
             identity["task"] == task and identity["clean"] is True and identity["source"] == source,
             "Wrong repository or initial state",
@@ -292,7 +317,18 @@ def run(
             sealed.append(workspace.seal())
         [patch] = sealed
         fingerprint = s.submit("patch", patch)
-        report = evaluator.evaluate(setting, task, patch)
+        try:
+            report = evaluator.evaluate(setting, task, patch)
+        except Exception:
+            partial = getattr(evaluator, "partial", None)
+            if partial:
+                log.artifact(
+                    s.aid,
+                    "incomplete_evaluation",
+                    json.dumps(partial, ensure_ascii=False, allow_nan=False),
+                    "application/json",
+                )
+            raise
         artifact = log.artifact(
             s.aid,
             "grade_report",

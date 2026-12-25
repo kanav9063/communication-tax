@@ -1,0 +1,16 @@
+{
+  "counts": {
+    "byte_match": 93,
+    "different_timing": 3,
+    "documents_match": 96,
+    "grep_match": 96,
+    "initial_match": 96,
+    "pairs": 96,
+    "queries": 8,
+    "query_match": 96,
+    "timing_only": 3
+  },
+  "provider_calls": 0,
+  "scope": "One fixed search and grep per selected account, repeated in fresh processes. The published tool includes elapsed milliseconds in KB_search. Store and show the full native result. Only the offline content check isolates the trailing timing line.",
+  "stable_content": true
+}

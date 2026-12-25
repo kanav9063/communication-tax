@@ -1,0 +1,1 @@
+{"counts":{"control_replays":192,"empty_patches":96,"pro":51,"regression_tests":8992,"rejections":576,"target_tests":2474,"verified":45},"digest":"0696a402012afa4a76628b6710954e53cd9209c5d690922d1af91379e333ed18","real_images":0,"scope":"Pinned inputs and scripted outputs through the offline qualification protocol. No real issues ran and no images qualified."}

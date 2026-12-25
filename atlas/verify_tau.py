@@ -15,6 +15,7 @@ from tau2.domains.telecom import environment as telecom
 from tau2.evaluator.evaluator import EvaluationType, evaluate_simulation
 from tau2.orchestrator.orchestrator import DEFAULT_FIRST_AGENT_MESSAGE
 
+from comtax.banking import search_text
 from comtax.ledger import digest
 from comtax.plan import TASKS, require
 
@@ -72,7 +73,8 @@ def run(folder, limit):
         query = bank.make_tool_call("KB_search", query="referral")
         require(isinstance(query, str) and len(query) > 15, "Empty search")
         bank2 = banking.get_environment(retrieval_variant="bm25_grep")
-        require(query == bank2.make_tool_call("KB_search", query="referral"), "Search drift")
+        second = bank2.make_tool_call("KB_search", query="referral")
+        require(search_text(query)[0] == search_text(second)[0], "Banking document or score drift")
         payment = Counter()
         errors = {}
         kb = banking.get_knowledge_base()
@@ -89,7 +91,8 @@ def run(folder, limit):
         receipt["bank"] = dict(
             initialized=len(tasks),
             policy_search_repeated=True,
-            search_digest=digest(query),
+            search_text_digest=digest(search_text(query)[0]),
+            timing_returned=True,
             excluded="task_102",
             excluded_basis=[x.value for x in tasks["task_102"].evaluation_criteria.reward_basis],
             included_basis=dict(payment),

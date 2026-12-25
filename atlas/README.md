@@ -4,7 +4,7 @@
 
 A support agent can ask the customer a question or inspect the account with a tool. A request for a shorter reply could change either choice. We vary who receives the writing instruction, record both sides of each conversation, and grade the task and the communication separately.
 
-[Design](docs/design.md) · [Evidence and review](docs/evidence.md) · [Environment checks](docs/environments.md) · [Capacity](docs/capacity.md) · [Owner dashboard](https://comtax-experiment-atlas.kanav9063.chatgpt.site/)
+[Design](docs/design.md) · [Evidence and review](docs/evidence.md) · [Environment checks](docs/environments.md) · [Worker protocol](docs/worker.md) · [Capacity](docs/capacity.md) · [Owner dashboard](https://comtax-experiment-atlas.kanav9063.chatgpt.site/)
 
 ## What this branch contains
 

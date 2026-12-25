@@ -4,6 +4,7 @@
     "base_failed": 4,
     "broken": 1,
     "clean_checkouts": 5,
+    "clean_verifier_directories": 4,
     "empty": 1,
     "repair": 1,
     "workspaces": 1,

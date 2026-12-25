@@ -49,13 +49,21 @@ def exercise(image, prefix, start, scratch, extended):
 
     def new():
         cfg = Config(image, prefix, start + len(jobs), "/tmp/demo", uid, seconds=120)
-        b = Box(cfg, scratch, fixture=True)
+        b = Box(cfg, scratch, fixture=True, verifier=bool(jobs))
         jobs.append(b)
         return b
 
     with new() as source:
         base = prepare(source)
         ws = GitWorkspace(source, dict(task="fixture", base=base, image=image))
+        source.checked(
+            [
+                "/usr/bin/python3",
+                "-B",
+                "-c",
+                "from pathlib import Path;assert not any(Path(p).exists() for p in ['/tests','/logs/verifier'])",
+            ]
+        )
         require(
             ws.apply("run_shell", dict(command="cat cart.py"))["status"] == 0,
             "Cannot inspect work tree",
@@ -91,6 +99,15 @@ def exercise(image, prefix, start, scratch, extended):
     for kind in ["repair", "empty", "broken", "wrong"] if extended else ["repair"]:
         with new() as target:
             require(target.cid != source_id and prepare(target) == base, "Not fresh")
+            target.checked(
+                [
+                    "/usr/bin/python3",
+                    "-B",
+                    "-c",
+                    "from pathlib import Path\nfor d in ['/tests','/logs/verifier']:\n p=Path(d)/'marker'\n assert not p.exists()\n p.write_text('only in this evaluator')\n assert p.read_text()=='only in this evaluator'",
+                ]
+            )
+            stats["clean_verifier_directories"] += 1
             stats["clean_checkouts"] += 1
             require(not judge(target), "No-op looks solved")
             stats["base_failed"] += 1
