@@ -1,0 +1,80 @@
+from copy import deepcopy
+from unittest import TestCase
+
+from comtax.plan import MODELS
+from ops.workspace_stop import UNFINISHED_COMMAND, verify_workspace_stop
+
+ROW = dict(setting="verified", method="solver", model="haiku")
+
+
+def recorded():
+    header = dict(call="A", role="solver", model=MODELS["haiku"]["endpoint"])
+    args = {"command": "python -m pytest"}
+    tools = [dict(id="C", name="run_shell", arguments=deepcopy(args))]
+    return [
+        dict(kind="start", payload={}),
+        dict(kind="request", payload=header),
+        dict(kind="response", payload=dict(**header, tools=deepcopy(tools))),
+        dict(kind="batch", payload=dict(actor="solver", tools=tools)),
+        dict(
+            kind="tool_call",
+            payload=dict(
+                actor="solver",
+                tool_id="C",
+                name="run_shell",
+                arguments=args,
+                dispatched=deepcopy(args),
+            ),
+            time="2026-12-25T10:00:00+00:00",
+        ),
+        dict(
+            kind="failure",
+            payload=dict(
+                code="Incomplete",
+                message="Workspace command did not finish",
+                phase="environment",
+                retryable=False,
+                tool_id="C",
+            ),
+            time="2026-12-25T10:01:30+00:00",
+        ),
+    ]
+
+
+class WorkspaceTests(TestCase):
+    def test_ungraded_dispatch(self):
+        self.assertEqual(verify_workspace_stop(recorded(), ROW), UNFINISHED_COMMAND)
+        tx = recorded()
+        tx[2]["payload"]["tools"].insert(
+            0, dict(id="B", name="run_shell", arguments={"command": "ls"})
+        )
+        tx[3]["payload"]["tools"] = deepcopy(tx[2]["payload"]["tools"])
+        tx[4:4] = [dict(kind=k, payload=dict(tool_id="B")) for k in ["tool_call", "tool_result"]]
+        self.assertEqual(verify_workspace_stop(tx, ROW), UNFINISHED_COMMAND)
+        tx[5]["payload"]["tool_id"] = "C"
+        with self.assertRaises(ValueError):
+            verify_workspace_stop(tx, ROW)
+
+    def test_other_failure_is_never_classified(self):
+        for i, k, v in [
+            (1, "role", "user"),
+            (2, "model", "different"),
+            (3, "tools", []),
+            (-2, "actor", "user"),
+            (-2, "dispatched", dict(command="pwd")),
+            (-1, "tool_id", "D"),
+            (-1, "phase", "solver"),
+            (-1, "retryable", True),
+            (-1, "message", "Checkout runner timed out"),
+        ]:
+            tx = recorded()
+            tx[i]["payload"][k] = v
+            with self.subTest(field=k), self.assertRaises(ValueError):
+                verify_workspace_stop(tx, ROW)
+        for row in [dict(ROW, method="conditional"), dict(ROW, setting="sql")]:
+            with self.assertRaises(ValueError):
+                verify_workspace_stop(recorded(), row)
+        tx = recorded()
+        tx[-1]["time"] = "2026-12-25T10:00:01+00:00"
+        with self.assertRaises(ValueError):
+            verify_workspace_stop(tx, ROW)

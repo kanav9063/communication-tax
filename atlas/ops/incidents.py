@@ -12,6 +12,7 @@ from comtax.ledger import Ledger, digest
 from comtax.plan import MODELS, by_id, require
 from ops.lineage import expense, targets
 from ops.packets import check_job
+from ops.workspace_stop import UNFINISHED_COMMAND, verify_workspace_stop
 
 TOKEN_LIMIT = "provider-reasoning-only-token-limit/1"
 REASONING_ONLY = "provider-stop-without-text-or-action/1"
@@ -426,6 +427,8 @@ def verify_timeout(events, total):
 def reviewed(folder, frozen):
     """Require the exact independent replay corresponding to the saved decision."""
     label = frozen.get("classification")
+    if label == UNFINISHED_COMMAND:
+        return incident(folder, reviewed_workspace=True)
     if label == READ_TIMEOUT:
         return incident(folder, reviewed_timeout=True)
     return incident(
@@ -443,6 +446,7 @@ def incident(
     reviewed_partial=False,
     reviewed_empty=False,
     reviewed_timeout=False,
+    reviewed_workspace=False,
 ):
     """Compare original and restored evidence even when the worker exited nonzero."""
     folder = Path(folder)
@@ -489,11 +493,21 @@ def incident(
             "Incomplete usage",
         )
         require(
-            sum((reviewed_simulator_refusal, reviewed_partial, reviewed_empty, reviewed_timeout))
+            sum(
+                (
+                    reviewed_simulator_refusal,
+                    reviewed_partial,
+                    reviewed_empty,
+                    reviewed_timeout,
+                    reviewed_workspace,
+                )
+            )
             <= 1,
             "Ambiguous review",
         )
-        if reviewed_timeout:
+        if reviewed_workspace:
+            classification = verify_workspace_stop(tx, row)
+        elif reviewed_timeout:
             classification = verify_timeout(tx, bill["total"])
         elif reviewed_empty:
             classification = verify_empty_claude(tx, row["model"])

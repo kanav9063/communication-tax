@@ -105,6 +105,7 @@ def remaining(root, rows, decision):
             PARTIAL_OUTPUT,
             READ_TIMEOUT,
             SIMULATOR_REFUSAL,
+            UNFINISHED_COMMAND,
             reviewed,
         )
 
@@ -112,7 +113,12 @@ def remaining(root, rows, decision):
         refusal = frozen.get("classification") == SIMULATOR_REFUSAL
         partial = frozen.get("classification") == PARTIAL_OUTPUT
         empty = frozen.get("classification") == EMPTY_CLAUDE
-        if refusal or partial or empty or frozen.get("classification") == READ_TIMEOUT:
+        if (
+            refusal
+            or partial
+            or empty
+            or frozen.get("classification") in (READ_TIMEOUT, UNFINISHED_COMMAND)
+        ):
             require(
                 decision.get("operator_holds", {}).get(run) == expected, "Operator review required"
             )

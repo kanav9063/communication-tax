@@ -1,0 +1,72 @@
+"""Verify an unfinished offline shell dispatch without attributing a cause."""
+
+from datetime import datetime
+
+from comtax.plan import MODELS, require
+
+UNFINISHED_COMMAND = "offline-workspace-unfinished/1"
+
+
+def verify_workspace_stop(events, row):
+    """Operator only. A 90s dispatch can also terminate on a container exit."""
+    require(
+        row["setting"] in ("verified", "opening", "dialogue", "pro") and row["method"] == "solver",
+        "Not an offline solve",
+    )
+    require(
+        len(events) >= 6 and [e["kind"] for e in events[-2:]] == ["tool_call", "failure"],
+        "Unexpected checkout stop",
+    )
+    event, failure = events[-2:]
+    call, stop = event["payload"], failure["payload"]
+    require(
+        stop
+        == dict(
+            phase="environment",
+            code="Incomplete",
+            message="Workspace command did not finish",
+            retryable=False,
+            tool_id=call["tool_id"],
+        ),
+        "Wrong failure",
+    )
+    require(
+        call["name"] == "run_shell"
+        and call["actor"] == "solver"
+        and call["arguments"] == call["dispatched"]
+        and set(call["arguments"]) == {"command"}
+        and isinstance(call["arguments"]["command"], str)
+        and call["arguments"]["command"].strip(),
+        "Unverified command",
+    )
+    elapsed = (
+        datetime.fromisoformat(failure["time"]) - datetime.fromisoformat(event["time"])
+    ).total_seconds()
+    require(89.5 <= elapsed <= 105, "Stop outside the full command window")
+    idx = next((i for i in range(len(events) - 3, 1, -1) if events[i]["kind"] == "batch"), None)
+    require(
+        idx is not None
+        and [e["kind"] for e in events[idx - 2 : idx + 1]] == ["request", "response", "batch"],
+        "Missing originating call",
+    )
+    req, res, batch = [e["payload"] for e in events[idx - 2 : idx + 1]]
+    require(
+        req["call"] == res["call"]
+        and req["role"] == res["role"] == batch["actor"] == "solver"
+        and req["model"] == res["model"] == MODELS[row["model"]]["endpoint"],
+        "Solver mismatch",
+    )
+    require(
+        res["tools"] == batch["tools"]
+        and [t for t in res["tools"] if t["id"] == call["tool_id"]]
+        == [dict(id=call["tool_id"], name="run_shell", arguments=call["arguments"])],
+        "Different requested tool",
+    )
+    require(
+        all(
+            e["kind"] in ("tool_call", "tool_result") and e["payload"]["tool_id"] != call["tool_id"]
+            for e in events[idx + 1 : -2]
+        ),
+        "Reused tool identifier or new action",
+    )
+    return UNFINISHED_COMMAND
