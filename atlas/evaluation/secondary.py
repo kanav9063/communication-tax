@@ -5,10 +5,10 @@ import json
 from behavior import Trace
 from comtax.ledger import digest
 from comtax.plan import require
-from evaluation import banking, delivery, feedback, sql
+from evaluation import banking, delivery, feedback, repository, sql
 
-RULES = {**banking.RULES, **delivery.RULES, **feedback.RULES, **sql.RULES}
-RATES = banking.RATES | delivery.RATES | feedback.RATES | sql.RATES
+RULES = {**banking.RULES, **delivery.RULES, **feedback.RULES, **sql.RULES, **repository.RULES}
+RATES = banking.RATES | delivery.RATES | feedback.RATES | sql.RATES | repository.RATES
 
 
 def catalog():
@@ -29,6 +29,8 @@ def describe(log, events):
         values.update(banking.describe(Trace(log, events)))
     if row["setting"] in {"sql", "hil"} and row["method"] == "solver":
         values.update(sql.describe(Trace(log, events)))
+    if row["setting"] in {"verified", "dialogue", "opening", "pro"} and row["method"] == "solver":
+        values.update(repository.describe(Trace(log, events)))
     return values
 
 

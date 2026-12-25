@@ -46,7 +46,8 @@ const additional={
   'car.route_requests':'Route requests','car.policy_checks':'Policy judgments','car.policy_rejections':'Negative policy judgments',
   'sql.explorations':'Exploratory SQL calls','sql.distinct_queries':'Distinct SQL strings','sql.exploration_errors':'SQL exploration errors',
   'sql.accepted_facts':'Distinct matched blocker IDs','sql.unmatched_questions':'Unmatched questions','sql.capped_questions':'Capped questions',
-  'repo.shell_calls':'Shell calls','repo.test_commands':'Explicit test commands','repo.nonzero_test_commands':'Test commands with a nonzero exit',
+  'repo.shell_calls':'Shell calls','repo.summary_calls':'Shell calls with test summaries','repo.indirect_summaries':'Summaries outside standalone commands','repo.any_summary':'Any test summary in shell output',
+  'repo.test_commands':'Standalone test commands','repo.nonzero_test_commands':'Test commands with a nonzero exit',
   'repo.patch_bytes':'Submitted patch bytes','repo.deliveries':'Developer messages sent'
 };
 Object.assign(measures,additional);

@@ -179,6 +179,24 @@
     "rule": "Total excess words across delivered messages above ten per message. Shorter messages never cancel overages. Blank without a delivery.",
     "version": "1"
   },
+  "repo.any_summary": {
+    "proportion": true,
+    "rubric_hash": "35f4f01408f61503899b872b9994cd881f8473ec9b2f350d8194a9f247bf9e10",
+    "rule": "At least one solver shell output contains a supported positive test summary. Zero means none was recognized. It cannot establish that the solver did no testing.",
+    "version": "1"
+  },
+  "repo.indirect_summaries": {
+    "proportion": false,
+    "rubric_hash": "3ac1a49ac0191b6d67b13ded96fdc95fbeaf62184227b0abe0cc732771837871",
+    "rule": "Shell calls with a recognized positive test summary that the original standalone test command filter did not count. Pipelines and commands combined with other steps can qualify. This counts shell outputs, not tests.",
+    "version": "1"
+  },
+  "repo.summary_calls": {
+    "proportion": false,
+    "rubric_hash": "e7a326294b27ced2fe635511ecfffc78f89322ad978cb0ee98be4403143369b6",
+    "rule": "Solver shell calls whose output contains a pytest summary with a positive pass or fail count, or a unittest report of one or more tests. Each shell call counts once, even with multiple summaries. Output can be replayed and does not identify the tested revision.",
+    "version": "1"
+  },
   "sql.exploration_tables": {
     "proportion": false,
     "rubric_hash": "05b54c5cdc13b7ea5513fea50b0c94044066ade479cd60e04575eee9b84e5d7d",
