@@ -1,4 +1,4 @@
-"""Verify a fully sealed job after the worker process timed out during exit.
+"""Independently replay a sealed result after a missing worker confirmation.
 
 Never edit the received ledger or its receipt. A failure before the native
 finish, any missing call, or a mismatched grade stays on hold. Only the local
@@ -38,17 +38,35 @@ def database(folder):
     return folder / ("replayed.sqlite" if evidence_names(folder) else "copy.sqlite")
 
 
+def deadline_candidate(raw):
+    """Scope for manual replay, never proof of a timeout or a complete result.
+
+    A container wall limit can close the protocol pipe during finalization.
+    The relay then reports ValueError, which also has other causes. Restrict
+    review to the outer command's deadline plus kill grace, with provider
+    timings consistent with that deadline. Keep the error in the raw receipt.
+    """
+    duration = raw.get("elapsed_s", 0)
+    seconds = raw.get("cost", {}).get("total", {}).get("ms", 0) / 1000
+    return (
+        raw.get("worker_error") == "ValueError"
+        and raw.get("run", "").split(".")[0] in {"bank", "published", "revised"}
+        and 2400 <= duration <= 2408
+        and 2340 <= seconds <= duration
+    )
+
+
 def eligible(raw, run):
     require(
         raw["run"] == run
         and raw["lane"] == "study"
-        and raw["worker_error"] == "TimeoutExpired"
+        and (raw["worker_error"] == "TimeoutExpired" or deadline_candidate(raw))
         and raw.get("restored") is False
         and not raw.get("grading_error")
         and raw["audit"]["status"] == "complete"
         and raw["audit"]["aid"] == "study:" + run + ":1"
         and raw["score_count"] == 10,
-        "Only a sealed attempt with original grades and process timeout is eligible",
+        "Require a sealed, billed original at a worker timeout or wall limit",
     )
     cost = raw["cost"]["total"]
     require(
@@ -76,6 +94,8 @@ def read_receipt(folder, *, full=True):
         and proof["job"] == digest(json.loads((folder / "job.json").read_bytes())),
         "Receipt does not match post-exit evidence",
     )
+    if deadline_candidate(raw):
+        require(proof.get("confirmation") == "offline-replay-only", "Missing confirmation status")
     if full:
         require(
             proof["input"] == file_hash(folder / "copy.sqlite")
@@ -168,6 +188,8 @@ def recover(folder):
             run=folder.name,
             new_count=len(grades),
         )
+        if deadline_candidate(raw):
+            proof["confirmation"] = "offline-replay-only"
         os.chmod(target, 0o600)
         os.link(target, folder / EXTRA[0])
         private_write(folder / EXTRA[1], proof)

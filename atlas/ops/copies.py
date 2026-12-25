@@ -94,7 +94,13 @@ def prepare(source, history, origin, destination, key, *, now=None, limit=None):
         payload = json.loads(r.read_bytes())
         require(payload["lane"] == "study" and payload["run"] == r.parent.name, "Wrong identity")
         extras = postclose.evidence_names(r.parent)
-        if payload.get("worker_error") == "TimeoutExpired" and not extras:
+        if (
+            payload.get("worker_error") == "TimeoutExpired"
+            or (
+                payload.get("audit", {}).get("status") == "complete"
+                and postclose.deadline_candidate(payload)
+            )
+        ) and not extras:
             continue  # Waiting for a read-only replay or a separate incident decision.
         if extras:
             postclose.read_receipt(r.parent)
