@@ -49,7 +49,17 @@ def verified_probes(row, folder):
     return result
 
 
+def worker_limits(group, profile="standard"):
+    """Only the dialogue environment can opt into the lower host allocation."""
+    require(group in set(ENVIRONMENTS.values()), "Unknown runtime")
+    if profile == "standard":
+        return 2, 10 if group == "car" else 4
+    require(profile == "tau-1x2" and group == "tau", "Unsupported resource profile")
+    return 1, 2
+
+
 def worker_command(args, group):
+    cores, memory = worker_limits(group, getattr(args, "resource_profile", "standard"))
     require(
         re.fullmatch("codex-[a-z][a-z0-9-]{2,48}-[0-9]+", args.name), "Use an isolated worker name"
     )
@@ -82,9 +92,9 @@ def worker_command(args, group):
         "--name",
         args.name,
         "--cpus",
-        "2",
+        str(cores),
         "--memory",
-        "10g" if group == "car" else "4g",
+        f"{memory}g",
         "--pids-limit",
         "192",
         "--user",

@@ -19,7 +19,7 @@ from comtax.plan import by_id, read, require
 from comtax.release import LIMITS, RELEASE, REQUIRED, code_receipt
 from comtax.routing import plan_hash
 
-from .worker import ENVIRONMENTS, verified_probes
+from .worker import ENVIRONMENTS, verified_probes, worker_limits
 
 
 def capacity(root, workers, ram):
@@ -162,7 +162,8 @@ def qualify(args, row):
         )
     environment = read("checks/environment.json")["workers"][group]
     require(json.loads(args.environment.read_bytes()) == environment, "Environment recheck failed")
-    ram = 10 if group == "car" else 4
+    profile = evidence.get("resource_profile", "standard")
+    cores, ram = worker_limits(group, profile)
     admission = capacity(args.root, args.jobs, ram)
     limits = evidence["limits"]
     require(
@@ -170,6 +171,8 @@ def qualify(args, row):
         "Outside reviewed scope",
     )
     admission.update(
+        max_worker_cpus=cores,
+        resource_profile=profile,
         median_seconds=median(v["duration"] for v in records),
         measured_calls=sum(v["calls"] for v in records),
         measured_usd=sum(v["usd"] for v in records),

@@ -68,6 +68,7 @@ def one(args, number, job):
         native=args.native,
         inputs=args.inputs,
         style=args.style,
+        resource_profile=args.resource_profile,
     )
     cmd = worker_command(opt, ENVIRONMENTS[args.setting])
     return perform(args, job, opt, cmd)
@@ -173,6 +174,10 @@ def main(args):
     )
     evidence = qualify(args, rows[0])
     decision = json.loads(args.review.read_bytes())
+    args.resource_profile = evidence["capacity"]["resource_profile"]
+    require(
+        args.resource_profile == decision.get("resource_profile", "standard"), "Changed host budget"
+    )
     require(
         args.repeat == decision["repeat"]
         and args.offset == decision["offset"]
@@ -194,7 +199,9 @@ def main(args):
         )
         for row in rows
     ]
-    return register(args, rows, jobs, decision, evidence)
+    return register(
+        args, rows, jobs, decision, evidence, ram=evidence["capacity"]["max_worker_gib"]
+    )
 
 
 def register(args, rows, jobs, decision, evidence, *, executor=None, ram=None):

@@ -39,3 +39,9 @@ cmp "$out/placement/placement.json" catalog/checks/placement.json
 5. During execution, stop an affected group on configuration drift, unpriced responses, missing artifacts, failed restores, repeated tool-format errors or a broken grader. Keep outcomes, failed attempts and the incident log. Never silently swap endpoints or treat an infrastructure failure as task failure.
 
 The scripts here do not start remote workers or dispatch the study.
+
+### Reviewed host allocation for dialogue workers
+
+A decision can specify `"resource_profile": "tau-1x2"` for a fresh Telecom or Banking group. Every arm in the group receives one CPU and 2 GiB for its local environment. Standard runs keep two CPUs and 4 GiB. SQL, CAR and repository workers cannot opt in. The hosted models, tools, images, prompts, step limits, timeout, user and graders stay the same. The qualification evidence records the profile, CPU ceiling and memory ceiling. Include this allocation when comparing elapsed times.
+
+Before using this allocation, check live memory peaks on the original workers and replay scripted requests for each environment offline. Start with a single task. Inspect timeouts, throttling, memory and incomplete attempts by profile before expanding. Keep the profile on a continuation. Check the sum of concurrent batch ceilings across the host separately from the per-batch guard.
