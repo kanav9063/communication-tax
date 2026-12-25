@@ -140,3 +140,13 @@ formatting rule, a qualitative goal or preservation of meaning. The collection
 of comparisons is descriptive. It includes all planned directions and does
 not adjust the individual intervals for multiple comparisons. Do not choose
 assignments or end collection based on intermediate differences.
+
+### Interpreting shell command counts
+
+Running a test through a pipeline, changing directories first, or starting the runner through a script can all yield a valid report and a zero standalone command count. Never infer that the solver skipped testing from that zero. `repo.summary_calls` records recognizable test reports in shell output. A report can come from an earlier run or from a command that also edits files.
+
+The post-launch [checkout review](../evaluation/checkout_evidence.py) links summary event IDs to checkout snapshots without running any recorded commands or changing the study grades. For each independent, completed repository attempt, pass a read-only ledger and its sealed events to `compare`. Keep the attempt identifier with the returned head and report the number of available records for each measure.
+
+- Before and after count calls with reports that ended before the first observed change or began after the last. During includes commands that both ran a check and changed the tree, and all intervening calls with reports.
+- The separate final tracked count requires an uninterrupted chain of snapshots through submission, an observed edit, a nonempty final tracked diff and no untracked paths at the end. Even then, a checkout fingerprint only records the state at the boundaries of a call.
+- An empty list means no matching report. Null means that comparison was unavailable. The recorded reason distinguishes missing data, no observed change, an empty final tracked diff and untracked paths. Retain these cases in the task results. Conditioning on editing or submitting a nonempty patch can itself select different tasks across instructions.
