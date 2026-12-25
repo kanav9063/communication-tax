@@ -150,9 +150,8 @@ class WorkspaceTests(TestCase):
 
 
 class SealTests(TestCase):
-    def test_interrupted_seal_is_separate_from_command(self):
-        from ops.workspace_stop import SEAL_INTERRUPTED, SEAL_LIMIT, verify_seal_stop
-
+    @staticmethod
+    def submission():
         tx = recorded()
         for i in (2, 3):
             tx[i]["payload"]["tools"] = [dict(id="C", name="finish_work", arguments={})]
@@ -163,6 +162,33 @@ class SealTests(TestCase):
                 kind="diagnostic", payload=dict(source="checkout_final", files=dict(available=True))
             ),
         )
+        return tx
+
+    def test_quarantined_payload_stays_ungraded(self):
+        from ops.workspace_stop import SEAL_QUARANTINE, verify_seal_stop
+
+        tx = self.submission()
+        tx[-1]["payload"].update(
+            code="ValueError",
+            message="Potential credential, payload quarantined before logging",
+        )
+        self.assertEqual(verify_seal_stop(tx, ROW), SEAL_QUARANTINE)
+        for kind in ("artifact", "grade", "finish"):
+            with self.subTest(kind=kind), self.assertRaises(ValueError):
+                verify_seal_stop([{"kind": kind, "payload": {}}] + tx, ROW)
+        for k, v in (("retryable", True), ("code", "Incomplete"), ("phase", "solver")):
+            with self.subTest(field=k), self.assertRaises(ValueError):
+                bad = deepcopy(tx)
+                bad[-1]["payload"][k] = v
+                verify_seal_stop(bad, ROW)
+        tx[-2]["payload"]["files"]["available"] = False
+        with self.assertRaises(ValueError):
+            verify_seal_stop(tx, ROW)
+
+    def test_interrupted_seal_is_separate_from_command(self):
+        from ops.workspace_stop import SEAL_INTERRUPTED, SEAL_LIMIT, verify_seal_stop
+
+        tx = self.submission()
         self.assertEqual(verify_seal_stop(tx, ROW), SEAL_INTERRUPTED)
         overflow = deepcopy(tx)
         overflow[-1]["payload"]["message"] = "Command output exceeded recording limit"

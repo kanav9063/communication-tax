@@ -138,7 +138,9 @@ def verify_workspace_stop(events, row, *, early=False):
 SEAL_INTERRUPTED = "offline-patch-seal-interrupted/1"
 SEAL_LIMIT = "offline-patch-recording-limit/1"
 SEAL_FAILED = "offline-patch-seal-nonzero/1"
+SEAL_QUARANTINE = "offline-patch-quarantined/1"
 SEAL_ERRORS = {
+    "Potential credential, payload quarantined before logging": SEAL_QUARANTINE,
     "Workspace command did not finish": SEAL_INTERRUPTED,
     "Command output exceeded recording limit": SEAL_LIMIT,
     "Checkout setup or sealing command failed": SEAL_FAILED,
@@ -175,6 +177,14 @@ def verify_seal_stop(events, row):
         == [dict(id=call["tool_id"], name="finish_work", arguments={})],
         "Wrong submission",
     )
+    # Review the rejection receipt alone. Never read or regenerate the payload.
+    quarantine = SEAL_ERRORS[message] == SEAL_QUARANTINE
+    if quarantine:
+        require(
+            diag.get("files", {}).get("available") is True
+            and not any(e["kind"] in ("artifact", "grade", "finish") for e in events),
+            "Unexpected evidence after a quarantined submission",
+        )
     require(
         diag["source"] == "checkout_final"
         and isinstance(diag["files"], dict)
@@ -182,7 +192,7 @@ def verify_seal_stop(events, row):
         and stop
         == dict(
             phase="environment",
-            code="Incomplete",
+            code="ValueError" if quarantine else "Incomplete",
             message=message,
             retryable=False,
             tool_id=call["tool_id"],
