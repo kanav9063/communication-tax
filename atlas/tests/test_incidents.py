@@ -176,3 +176,33 @@ class ThinkingBudgetTests(TestCase):
         s[-2]["payload"]["raw"]["usageMetadata"]["thoughtsTokenCount"] = 19
         with self.assertRaises(ValueError):
             verify_thinking_limit(s)
+
+
+class ProviderLimitTests(TestCase):
+    def test_no_claim_about_unavailable_reasoning(self):
+        from ops.incidents import CLAUDE_LIMIT, verify_claude_limit
+
+        events = sequence()
+        q, r, f = [e["payload"] for e in events[-3:]]
+        q.update(body=dict(provider="claude", payload=dict(max_tokens=4096)))
+        r.update(
+            raw=dict(
+                model=q["model"],
+                role="assistant",
+                content=[{"type": "thinking", "thinking": ""}],
+                usage={"output_tokens": 4096},
+                stop_reason="max_tokens",
+            ),
+            reasoning={"status": "not_returned"},
+            stop="max_tokens",
+            usage=dict(output=4096),
+        )
+        f["message"] = "Provider stopped response: max_tokens"
+        self.assertEqual(verify_claude_limit(events), CLAUDE_LIMIT)
+        r["raw"]["content"].append({"type": "text", "text": "Reply"})
+        with self.assertRaises(ValueError):
+            verify_claude_limit(events)
+        r["raw"]["content"].pop()
+        r["usage"]["output"] = 4095
+        with self.assertRaises(ValueError):
+            verify_claude_limit(events)

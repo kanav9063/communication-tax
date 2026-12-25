@@ -1,6 +1,6 @@
 """Identify a specific incomplete model output without repairing or retrying it.
 
-Only a verified Gemma stop or a fully accounted Neon thinking limit qualifies.
+Only a verified empty Gemma response or an accounted output limit qualifies.
 The attempt stays a failure with no native score. A transport error, missing
 usage, safety stop or parser mismatch is not eligible.
 """
@@ -10,7 +10,7 @@ from pathlib import Path
 from comtax.audit import inspect
 from comtax.custody import finance
 from comtax.ledger import Ledger, digest
-from comtax.plan import by_id, require
+from comtax.plan import MODELS, by_id, require
 from ops.packets import check_job
 
 TOKEN_LIMIT = "provider-reasoning-only-token-limit/1"
@@ -139,13 +139,69 @@ def verify_stop(events):
     return TOKEN_LIMIT if limited else REASONING_ONLY
 
 
+CLAUDE_LIMIT = "provider-output-limit-without-action/1"
+
+
+def verify_claude_limit(events):
+    """Usage and finish state are observable even when private reasoning is withheld."""
+    require(
+        len(events) >= 4 and [v["kind"] for v in events[-3:]] == ["request", "response", "failure"],
+        "Unexpected terminal events",
+    )
+    req, res, failure = [e["payload"] for e in events[-3:]]
+    raw = res["raw"]
+    require(
+        req["role"] == res["role"] == failure["phase"]
+        and req["role"] in ("solver", "communicator")
+        and req["call"] == res["call"] == failure["call"]
+        and req["body"]["provider"] == "claude"
+        and raw["model"] == req["model"] == res["model"]
+        and raw["role"] == "assistant",
+        "Different Claude response",
+    )
+    limit = req["body"]["payload"]["max_tokens"]
+    require(
+        type(limit) is int
+        and limit > 0
+        and limit == res["usage"]["output"] == raw["usage"]["output_tokens"]
+        and raw["stop_reason"] == res["stop"] == "max_tokens"
+        and failure["message"] == "Provider stopped response: max_tokens"
+        and failure["code"] == "Incomplete"
+        and failure["retryable"] is False
+        and failure.get("http") is None,
+        "Claude output limit mismatch",
+    )
+    require(
+        not res["text"]
+        and not res["tools"]
+        and raw["content"]
+        and all(
+            c["type"] == "thinking"
+            and set(c) <= {"type", "thinking", "signature"}
+            and not c.get("thinking")
+            for c in raw["content"]
+        )
+        and res["reasoning"]["status"] == "not_returned",
+        "Unexpected raw Claude content",
+    )
+    return CLAUDE_LIMIT
+
+
+CHECKS = {
+    "neon": verify_thinking_limit,
+    "gemma": verify_stop,
+    "haiku": verify_claude_limit,
+    "opus": verify_claude_limit,
+}
+
+
 def incident(folder):
     """Compare original and restored evidence even when the worker exited nonzero."""
     folder = Path(folder)
     receipt = check_job(folder, "study")
     row = by_id(folder.name)
     require(
-        row["model"] in ("gemma", "neon")
+        row["model"] in CHECKS
         and receipt.get("worker_error") == "RuntimeError"
         and not receipt.get("grading_error"),
         "Unexpected worker error",
@@ -179,12 +235,13 @@ def incident(folder):
             and not bill["total"].get("missing_response"),
             "Incomplete usage",
         )
+        require(
+            tx[-2]["payload"].get("model") == MODELS[row["model"]]["endpoint"], "Unexpected model"
+        )
         return dict(
             run=run,
             head=tx[-1]["hash"],
-            classification=(
-                verify_thinking_limit(tx) if row["model"] == "neon" else verify_stop(tx)
-            ),
+            classification=CHECKS[row["model"]](tx),
             receipt=digest(receipt),
             requests=bill["total"]["requests"],
             partial_deliveries=sum(e["kind"] == "delivery" for e in tx),
