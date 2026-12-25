@@ -92,3 +92,35 @@ class WorkspaceTests(TestCase):
         tx[-2]["payload"]["dispatched"]["command"] = "different"
         with self.assertRaises(ValueError):
             verify_workspace_stop(tx, ROW, early=True)
+
+
+class SealTests(TestCase):
+    def test_interrupted_seal_is_separate_from_command(self):
+        from ops.workspace_stop import SEAL_INTERRUPTED, verify_seal_stop
+
+        tx = recorded()
+        for i in (2, 3):
+            tx[i]["payload"]["tools"] = [dict(id="C", name="finish_work", arguments={})]
+        tx[-2]["payload"].update(name="finish_work", arguments={}, dispatched={})
+        tx.insert(
+            -1,
+            dict(
+                kind="diagnostic", payload=dict(source="checkout_final", files=dict(available=True))
+            ),
+        )
+        self.assertEqual(verify_seal_stop(tx, ROW), SEAL_INTERRUPTED)
+        with self.assertRaises(ValueError):
+            verify_workspace_stop(tx, ROW)
+        for i, k, v in [
+            (-2, "source", "checkout_change"),
+            (-1, "tool_id", "D"),
+            (-1, "retryable", True),
+            (-3, "arguments", dict(command="pwd")),
+            (1, "role", "simulator"),
+        ]:
+            bad = deepcopy(tx)
+            bad[i]["payload"][k] = v
+            with self.assertRaises(ValueError):
+                verify_seal_stop(bad, ROW)
+        with self.assertRaises(ValueError):
+            verify_seal_stop(tx + [dict(kind="finish")], ROW)

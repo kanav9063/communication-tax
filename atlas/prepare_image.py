@@ -1,7 +1,8 @@
 """Prepare a private, offline checkout from one local amd64 OCI layout.
 
 The upstream reference is pinned to its manifest hash. No registry login, image
-pull, remote tags or code execution. Only the checkout's ownership changes.
+pull, remote tags or code execution. By default only checkout ownership changes. An opt-in compatibility layer
+provides the controller sleep path on older Pro base images.
 The operator provides an unused local namespace and a new private output folder.
 """
 
@@ -74,9 +75,11 @@ def names(p):
     return result.stdout.splitlines()
 
 
-def reown(p, directory, uid, gid, roots):
+def reown(p, directory, uid, gid, roots, *, members=None):
     selectors = tuple(x.strip("/").encode() + b"/" for x in roots)
-    if not any((x.removeprefix(b"./").rstrip(b"/") + b"/").startswith(selectors) for x in names(p)):
+    if members is None:
+        members = names(p)
+    if not any((x.removeprefix(b"./").rstrip(b"/") + b"/").startswith(selectors) for x in members):
         return None, 0
     out = directory / (p.name + ".tar")
     changed = 0
@@ -139,7 +142,23 @@ def archive(tmp, files, cfg, manifest, tag):
     return out, manifest["config"]["digest"], md["digest"]
 
 
+def sleep_link(tmp, matched):
+    """Do not replace an existing file or touch the benchmark checkout."""
+    require(matched == {b"bin/sleep", b"usr/bin/timeout"}, "Unexpected executable paths")
+    filename = tmp / "sleep-alias.tar"
+    info = tarfile.TarInfo("usr/bin/sleep")
+    info.type = tarfile.SYMTYPE
+    info.linkname = "/bin/sleep"
+    info.mode = 0o777
+    with tarfile.open(filename, "x", format=tarfile.USTAR_FORMAT) as archive_file:
+        archive_file.addfile(info)
+    return filename
+
+
 def prepare(a):
+    link = getattr(a, "pro_sleep_link", False)
+    require(not link or a.setting == "pro", "Sleep alias restricted to Pro")
+    version = "ownership-pro-sleep-v1" if link else "ownership-v1"
     require(a.task in TASKS[a.setting], "Only pinned issues")
     require(re.fullmatch("codex-[a-z0-9-]{5,58}", a.tag), "Private image name required")
     require(re.fullmatch("[1-9][0-9]{0,7}:[1-9][0-9]{0,7}", a.user), "Nonroot UID and GID")
@@ -169,7 +188,7 @@ def prepare(a):
     config["Labels"] = {
         "org.comtax.prepared": a.tag,
         "org.comtax.source": a.digest,
-        "org.comtax.version": "ownership-v1",
+        "org.comtax.version": version,
     }
     a.out.mkdir(mode=0o700, exist_ok=False, parents=True)
     with TemporaryDirectory(dir=a.out) as folder:
@@ -177,11 +196,26 @@ def prepare(a):
         require(
             shutil.disk_usage(tmp).free > (500 + 20) * 1024**3, "Maintain the required disk reserve"
         )
+        matched = set()
         files = {}
         changes = []
         for i, d in enumerate(layers):
             p = part(a.layout, d)
-            prepared, n = reown(p, tmp, uid, gid, [workdir])
+            members = names(p)
+            if link:
+                paths = {
+                    b"bin/sleep",
+                    b"usr/bin/timeout",
+                    b"usr/bin/sleep",
+                    b"bin/.wh.sleep",
+                    b"usr/bin/.wh.sleep",
+                }
+                matched.update(
+                    x.removeprefix(b"./").rstrip(b"/")
+                    for x in members
+                    if x.removeprefix(b"./").rstrip(b"/") in paths
+                )
+            prepared, n = reown(p, tmp, uid, gid, [workdir], members=members)
             if prepared:
                 h = checksum(prepared)
                 layers[i] = dict(
@@ -202,6 +236,25 @@ def prepare(a):
                 )
                 layers[i] = dict(digest=d["digest"], size=d["size"], mediaType=media)
                 files[d["digest"]] = p
+        if link:
+            extra = sleep_link(tmp, matched)
+            h = checksum(extra)
+            files[h] = extra
+            changes.append(
+                dict(index=len(layers), alias="/usr/bin/sleep", source="/bin/sleep", digest=h)
+            )
+            layers.append(
+                dict(
+                    digest=h,
+                    size=extra.stat().st_size,
+                    mediaType="application/vnd.oci.image.layer.v1.tar",
+                )
+            )
+            cfg["rootfs"]["diff_ids"].append(h)
+            if "history" in cfg:
+                cfg["history"].append(
+                    dict(created_by="ComTax: provide sleep path for the offline container lifetime")
+                )
         output, config_hash, prepared_hash = archive(tmp, files, cfg, source, label)
         receipt = dict(
             setting=a.setting,
@@ -214,7 +267,7 @@ def prepare(a):
             tag=label,
             config=config_hash,
             prepared=prepared_hash,
-            version="ownership-v1",
+            version=version,
         )
         (a.out / "origin.json").write_bytes(wire(receipt))
         if not a.install:
@@ -286,6 +339,11 @@ if __name__ == "__main__":
     p.add_argument("--workdir")
     p.add_argument("--memory", type=int, default=4)
     p.add_argument("--install", action="store_true")
+    p.add_argument(
+        "--pro-sleep-link",
+        action="store_true",
+        help="Only after an offline probe verifies /bin/sleep exists and /usr/bin/sleep is missing.",
+    )
     opts = p.parse_args()
     os.umask(0o077)
     info = prepare(opts)

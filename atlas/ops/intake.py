@@ -141,6 +141,7 @@ def remaining(root, rows, decision):
             EMPTY_CLAUDE,
             PARTIAL_OUTPUT,
             READ_TIMEOUT,
+            SEAL_INTERRUPTED,
             SIMULATOR_FRAGMENT,
             SIMULATOR_REFUSAL,
             UNFINISHED_COMMAND,
@@ -160,6 +161,7 @@ def remaining(root, rows, decision):
             in (
                 READ_TIMEOUT,
                 UNFINISHED_COMMAND,
+                SEAL_INTERRUPTED,
                 UNKNOWN_BLOCKER,
                 COMMUNICATOR_FRAGMENT,
                 EARLY_DISPATCH_END,

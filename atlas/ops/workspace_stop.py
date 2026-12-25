@@ -78,3 +78,51 @@ def verify_workspace_stop(events, row, *, early=False):
         "Reused tool identifier or new action",
     )
     return EARLY_DISPATCH_END if early else UNFINISHED_COMMAND
+
+
+SEAL_INTERRUPTED = "offline-patch-seal-interrupted/1"
+
+
+def verify_seal_stop(events, row):
+    """A final checkout fingerprint was logged, but no patch was returned.
+
+    Keep the fingerprint as evidence. Neither the turn nor the evaluator
+    may be replayed from an unsealed checkout.
+    """
+    require(
+        row["setting"] in ("verified", "opening", "dialogue", "pro") and row["method"] == "solver",
+        "Not an offline solve",
+    )
+    require(
+        len(events) >= 7
+        and [e["kind"] for e in events[-6:]]
+        == ["request", "response", "batch", "tool_call", "diagnostic", "failure"],
+        "Missing submission chain",
+    )
+    req, res, batch, call, diag, stop = [e["payload"] for e in events[-6:]]
+    require(
+        req["role"] == res["role"] == batch["actor"] == call["actor"] == "solver"
+        and req["call"] == res["call"]
+        and req["model"] == res["model"] == MODELS[row["model"]]["endpoint"]
+        and call["name"] == "finish_work"
+        and call["arguments"] == call["dispatched"] == {}
+        and batch["tools"]
+        == res["tools"]
+        == [dict(id=call["tool_id"], name="finish_work", arguments={})],
+        "Wrong submission",
+    )
+    require(
+        diag["source"] == "checkout_final"
+        and isinstance(diag["files"], dict)
+        and isinstance(diag["files"].get("available"), bool)
+        and stop
+        == dict(
+            phase="environment",
+            code="Incomplete",
+            message="Workspace command did not finish",
+            retryable=False,
+            tool_id=call["tool_id"],
+        ),
+        "Other end to submission",
+    )
+    return SEAL_INTERRUPTED

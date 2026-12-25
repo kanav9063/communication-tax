@@ -13,7 +13,13 @@ from comtax.plan import MODELS, by_id, require
 from ops.clarification_stop import UNKNOWN_BLOCKER, verify_clarification_stop
 from ops.lineage import expense, targets
 from ops.packets import check_job
-from ops.workspace_stop import EARLY_DISPATCH_END, UNFINISHED_COMMAND, verify_workspace_stop
+from ops.workspace_stop import (
+    EARLY_DISPATCH_END,
+    SEAL_INTERRUPTED,
+    UNFINISHED_COMMAND,
+    verify_seal_stop,
+    verify_workspace_stop,
+)
 
 TOKEN_LIMIT = "provider-reasoning-only-token-limit/1"
 REASONING_ONLY = "provider-stop-without-text-or-action/1"
@@ -470,6 +476,8 @@ def reviewed(folder, frozen):
     label = frozen.get("classification")
     if label == UNKNOWN_BLOCKER:
         return incident(folder, reviewed_clarification=True)
+    if label == SEAL_INTERRUPTED:
+        return incident(folder, reviewed_seal=True)
     if label == COMMUNICATOR_FRAGMENT:
         return incident(folder, reviewed_editor_refusal=True)
     if label == EARLY_DISPATCH_END:
@@ -495,6 +503,7 @@ def incident(
     reviewed_timeout=False,
     reviewed_clarification=False,
     reviewed_workspace=False,
+    reviewed_seal=False,
     reviewed_early_end=False,
     reviewed_editor_refusal=False,
 ):
@@ -551,6 +560,7 @@ def incident(
                     reviewed_timeout,
                     reviewed_clarification,
                     reviewed_workspace,
+                    reviewed_seal,
                     reviewed_early_end,
                     reviewed_editor_refusal,
                 )
@@ -564,6 +574,8 @@ def incident(
             classification = verify_editor_refusal(tx, row)
         elif reviewed_early_end:
             classification = verify_workspace_stop(tx, row, early=True)
+        elif reviewed_seal:
+            classification = verify_seal_stop(tx, row)
         elif reviewed_workspace:
             classification = verify_workspace_stop(tx, row)
         elif reviewed_timeout:
