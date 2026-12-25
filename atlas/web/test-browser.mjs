@@ -37,6 +37,14 @@ const operations={schema:'comtax.workers/1',plan:ref.plan,workers:[2,3,4,5].map(
 })};
 const writeOps=await app.fetch(new Request('https://local.test/api/workers',{method:'PUT',headers:{'Content-Type':'application/json','X-ComTax-Write':'journal-v1'},body:JSON.stringify(operations)}),{BUCKET:store});
 assert.equal(writeOps.status,201);
+const checkup={schema:'comtax.coverage/1',plan:ref.plan,change:ref.checks.enrollment.change_hash,at:operations.workers.map(w=>w.at),
+ cells:Object.fromEntries(ref.cells.filter(c=>!ref.checks.enrollment.change.retired.includes(c.arm)).map(c=>[c.cell,[0,0,0,0,2*c.n,...Array(11).fill(0)]]))};
+for(const c of ref.cells.filter(c=>c.setting==='car'&&checkup.cells[c.cell])){
+  checkup.cells[c.cell][4]=0;
+  checkup.cells[c.cell][6]=2*c.n;
+}
+const receipt=await app.fetch(new Request('https://local.test/api/coverage',{method:'PUT',headers:{'Content-Type':'application/json','X-ComTax-Write':'journal-v1'},body:JSON.stringify(checkup)}),{BUCKET:store});
+assert.equal(receipt.status,201);
 const server=local(store);
 const listen=await new Promise(resolve=>server.listen(0,'127.0.0.1',()=>resolve('http://127.0.0.1:'+server.address().port+'/')));
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BINARY, args:['--disable-gpu']});
@@ -187,12 +195,22 @@ for(const [width,height] of [[1440,990],[390,844],[1100,830],[744,960],[320,675]
  assert.ok((await page.locator('#main').innerText()).includes('Across models'));
  await move('runplan','#core-stats');
  assert.equal(await page.locator('#core-stats strong').first().innerText(),'22,472');
- assert.equal(await page.locator('.runlist:not(#worker-snapshot) tbody tr').count(),12);
+ assert.equal(await page.locator('.runlist:not(#worker-snapshot):not(#coverage-overview) tbody tr').count(),12);
  assert.equal(await page.locator('#worker-snapshot tbody tr').count(),8);
  assert.match(await page.locator('#worker-snapshot').innerText(),/4,000 completed/);
- assert.equal(await page.locator('.runlist:not(#worker-snapshot) tbody tr').first().locator('td').first().innerText(),'10,472');
+ assert.equal(await page.locator('.runlist:not(#worker-snapshot):not(#coverage-overview) tbody tr').first().locator('td').first().innerText(),'10,472');
  assert.ok(await page.locator('.runlist .scroll').evaluateAll(list=>list.every(e=>e.scrollWidth<=e.clientWidth+1)));
+ assert.match(await page.locator('#coverage-overview').innerText(),/16,000/);
+ await page.locator('#coverage-overview summary').click();
+ assert.match(await page.locator('#coverage-overview').innerText(),/CAR · simulator/);
+ assert.ok(await page.locator('#coverage-overview .scroll').evaluateAll(nodes=>nodes.every(n=>n.scrollWidth<=n.clientWidth+1)));
  await shot('runplan');
+ if(destination)await page.locator('#coverage-overview').screenshot({path:join(destination,'coverage'+width+'.png')});
+ await move('matrix?s=car','tr.selectable');
+ assert.match(await page.locator('tr.selectable').first().innerText(),/blocked/);
+ await move('cell?id=car.gemma.base','#tasks');
+ assert.match(await page.locator('#main').innerText(),/CAR · simulator/);
+ await shot('blockedcell');
  await move('quality','.gate');
  assert.match(await page.locator('#main').innerText(),/2,277/);
  await page.getByText('Inspect grades record',{exact:true}).click();

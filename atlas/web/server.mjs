@@ -301,6 +301,49 @@ async function inspectReview(r,index){
   return r.runtime===DATA.runtime&&r.plan===DATA.plan&&r.expected===expected&&r.completed===completed
     &&r.attempts===attempts&&r.missing===expected-present&&r.root===await sha(JSON.stringify(ids));
 }
+// A census has its own timestamp. It never overwrites journals or a worker pulse.
+async function saveCoverage(request,bucket){
+  const origin=request.headers.get('Origin');
+  check(!origin||origin===new URL(request.url).origin,'Origin mismatch',403);
+  check(request.headers.get('X-ComTax-Write')==='journal-v1'&&request.headers.get('Content-Type')==='application/json','Use the journal publisher',415);
+  check(Number(request.headers.get('Content-Length')||0)<=65536,'Report too large',413);
+  const raw=await request.text();
+  check(enc.encode(raw).length<=65536,'Report too large',413);
+  let data;
+  try{data=JSON.parse(raw)}catch{throw new Invalid('Invalid coverage report',400)}
+  fields(data,['schema','plan','change','at','cells']);
+  const scope=DATA.checks.enrollment;
+  check(data.change===scope.change_hash,'Stale enrollment',409);
+  const active=DATA.cells.filter(c=>!scope.change.retired.includes(c.arm));
+  check(data.schema==='comtax.coverage/1'&&data.plan===DATA.plan,'Unknown plan');
+  const at=data.at;
+  check(Array.isArray(at)&&at.length===4&&at.every(t=>integer(t,Date.now()/1000+300)&&t>0));
+  check(Math.max(...at)-Math.min(...at)<=600,'Read all workers together');
+  check(plain(data.cells)&&Object.keys(data.cells).length===active.length,'Missing cells');
+  for(const c of active){
+    const row=data.cells[c.cell];
+    check(Array.isArray(row)&&row.length===16&&row.every(n=>integer(n,c.n*DATA.study.repeats)));
+    check(row.reduce((total,n)=>total+n,0)===c.n*DATA.study.repeats,'Check assignment totals');
+    const s=c.setting,gemma=c.model==='gemma';
+    const gates=[s==='bank',s==='car',['scout','maverick'].includes(c.model),c.model==='neon',
+      ['verified','opening','dialogue'].includes(s),s==='pro',gemma&&s==='verified',
+      gemma&&s==='dialogue',gemma&&s==='opening',gemma&&s==='pro',c.method==='conditional'];
+    check(gates.every((active,i)=>active||!row[i+5]),'Hold in unrelated cell');
+  }
+  const key=root+'coverage';
+  const prior=await bucket.get(key);
+  if(prior){
+    const old=await prior.json();
+    check(at.every((n,i)=>n>=old.at[i]),'Stale coverage',409);
+    if(at.every((n,i)=>n===old.at[i])){
+      check(active.every(c=>data.cells[c.cell].every((n,i)=>n===old.cells[c.cell][i])),'Conflicting observations',409);
+      return json({status:'unchanged'});
+    }
+  }
+  const result=await bucket.put(key,raw,{onlyIf:prior?{etagMatches:prior.etag}:{etagDoesNotMatch:'*'}});
+  check(result,'Refresh coverage',409);
+  return json({status:'saved'},201);
+}
 async function saveWorkers(request,bucket){
   const origin=request.headers.get('Origin');
   check(!origin||origin===new URL(request.url).origin,'Origin mismatch',403);
@@ -379,14 +422,15 @@ async function handle(request,env) {
   const bucket=env.BUCKET;
   if(!bucket)return json({error:'Storage unavailable'},503);
   if(path==='/api/dialogue')return dialogue(request,url,bucket);
+  if(path==='/api/coverage')return request.method==='PUT'?saveCoverage(request,bucket):json({error:'Unsupported method'},405);
   if(path==='/api/workers')return request.method==='PUT'?saveWorkers(request,bucket):json({error:'Unsupported method'},405);
   if(path==='/api/reviews')return request.method==='PUT'?saveReview(request,bucket):json({error:'Unsupported method'},405);
   if(path==='/api/evidence')return request.method==='PUT'?ingest(request,bucket):json({error:'Unsupported method'},405);
   if(request.method!=='GET')return json({error:'Unsupported method'},405);
   if(path==='/api/status'){
-    const [all,reviews,latest]=await Promise.all([summaries(bucket,'index'),summaries(bucket,'reviews'),bucket.get(root+'last-workers')]);
+    const [all,reviews,latest,audit]=await Promise.all([summaries(bucket,'index'),summaries(bucket,'reviews'),bucket.get(root+'last-workers'),bucket.get(root+'coverage')]);
     for(const r of Object.values(reviews))r.current=await inspectReview(r,all);
-    return json({plan:DATA.plan,all,reviews,workers:latest?await latest.json():null});
+    return json({plan:DATA.plan,all,reviews,workers:latest?await latest.json():null,coverage:audit?await audit.json():null});
   }
   if(path==='/api/cell'||path==='/api/trace'){
     const lane=url.searchParams.get('lane'),cell=url.searchParams.get('cell');

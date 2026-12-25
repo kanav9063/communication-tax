@@ -107,3 +107,14 @@ Check `census.json` for version changes, missing versions, the number of respons
 Export sealed records with `python3 -m comtax.site pilot "$out/packets" --source "$journal"` for a **pilot** journal. For the study choose the study lane. Default exports omit text. Only explicitly reviewed recipient text and drafts may be included using `--include-transcript`. Long excerpts are visibly marked. The site contains an allowlisted projection, never a backup.
 
 A coordinator checks private access and submits approved packets using [the publisher](../comtax/publish.py). A successful upload must be readable under the expected plan, lane, cell and record ID. Repeating a packet is safe. Appending new scores cannot rewrite old events. The open dashboard polls the private index. A local file alone never reaches the internet.
+
+### Account for the whole roster
+
+A worker snapshot counts activity. An independent reconciliation classifies every assigned ID, including work the workers never received. The private run plan displays the time of each reading separately. Receipt tables can lag both.
+
+After reconciling all four workers into a single directory with files `vm2.json` through `vm5.json`, supply the reviewed, untouched holds in `obstacles.json`. This JSON object maps a [reason code](../ops/coverage_report.py) to a list of run IDs. Give each ID its first obstacle only. The projection checks placement, active enrollment, receipt totals, unique IDs and time alignment and rejects any attempt to mark started work as untouched. Run `python3 -m ops.coverage_report PATH_TO_REVIEW` from the coordinator. Only numeric counts per active cell, roster hashes and timestamps reach this endpoint. A successful publish is checked against the live readback.
+
+- A closed record includes correct and incorrect answers. Final edits reuse the source result.
+- An incomplete record has a trace without a usable grade. Review signals an unresolved record.
+- Open records are in flight. Waiting includes untouched assignments with a path forward and edits waiting for a baseline. A blocked ID has no trial or score.
+- Exclude retired arms from this census and keep earlier receipts separately. An obstacle can move between categories at a later checkpoint. Keep the input review files with their timestamp for audit.

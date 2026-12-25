@@ -1,6 +1,7 @@
 import {D,S,P,retired,$,$$,sum,esc,fmt,count,pc,inside,link,control,table,empty,badge,stat,panelHead,details,picker,search,paginate,
   pick,title,live,rec,api,replace,modal,info,saveJSON,csv,settingsOpt,modelOpt,promptsOpt,arms,settings,models,cells,settingName,
   goal,label,external,short,toast,clip,go,params} from './shared.js';
+import {blockedCount,cellAudit} from './coverage.js';
 import {trace} from './evidence.js';
 
 const unit=(cell,i,r)=>cell+'.'+String(i+1).padStart(3,'0')+'.'+r;
@@ -55,12 +56,12 @@ function renderRows(q){
     ${all?table(['Setting','Solver','Condition','Tasks','Done / planned','Task score','Status'],
        items.map(c=>{
          const id=inside('cell',{id:c.cell}),v=rec(c.cell);
-         const s=settings[c.setting],k=state(c);
+         const s=settings[c.setting],k=state(c),blocked=blockedCount(c.cell);
          return `<tr class="selectable" data-href="${id}">
           <th><a href="${id}">${s.name}</a><small>${s.mode}</small></th><td>${models[c.model].name}<small>${c.wave}</small></td>
           <td>${esc(arms[c.arm].title)}<small>${variant(c)}</small></td><td>${c.n}</td>
           <td>${live.ready?v?.done||0:'…'} / ${taskTotal(c)}</td><td>${v?.scored?pc(v.successful,v.scored):'—'}</td>
-          <td>${badge(k,k==='Complete'?'ok':k==='Review'?'warn':'')}</td></tr>`;
+          <td>${badge(k,k==='Complete'?'ok':k==='Review'?'warn':'')}${blocked?'<small>'+count(blocked)+' blocked</small>':''}</td></tr>`;
        }).join(''),'data-list'):empty('No matching assignments','Clear the filters or choose a different model.')}
        ${nav}`;
 }
@@ -129,6 +130,7 @@ export async function cell(q){
   const s=settings[c.setting],model=models[c.model],r=rec(id,lane),a=arms[c.arm];
   const exp=c.method==='conditional'?'This editor receives only the final message from the corresponding No rule run. No second solver runs. If the original has no final message, the edit is inapplicable.':s.feedback?'The interaction unfolds again in every condition. Customer responses can change when the submitted message changes.':'The solver starts with the task and has no follow-up user. No edit touches code or SQL.';
   $('#main').innerHTML=`<div class="buttons">${link(inside('matrix',{s:c.setting,m:c.model}),'All conditions for this model','text-link')}${badge(c.wave)}${badge(lane==='pilot'?'Pilot only':'Study')}</div>
+   ${lane==='study'?cellAudit(id):''}
    ${retired.has(a.id)?info('Retired on December 25. Earlier attempts are retained outside the active study.','warn'):''}
    ${title(a.title,esc(model.name)+' · '+esc(settingName(c.setting)),link(inside('prompts',{a:c.arm,s:c.setting}),'See exact prompt'))}
    <div class="stats">${stat('Tasks',c.n,'Two repeats each')+stat('Planned',taskTotal(c),variant(c))+stat('Complete',live.ready||r?count(r?.done||0):'—',r?count(r.unresolved)+' unresolved':'Awaiting evidence')+stat('Mean task score',r?.scored?pc(r.successful,r.scored):'—',c.method==='solver'?'Complete solver episodes':'No independent grade')}</div>

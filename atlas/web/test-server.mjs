@@ -130,3 +130,33 @@ const withPauses={...snapshot,workers:snapshot.workers.map(w=>({...w,at:w.at+1,p
 assert.equal((await publishHealth(withPauses)).status,201);
 assert.deepEqual((await read('/api/status')).workers,withPauses);
 console.log('PASS · worker scope, counts, freshness, receipt totals, retry and readback');
+
+// The coverage path accepts fixed counts only, independent of stored traces.
+const putCoverage=(body,extra={})=>fetchApp('/api/coverage',{method:'PUT',headers:{'Content-Type':'application/json','X-ComTax-Write':'journal-v1',...extra},body:JSON.stringify(body)});
+const coverage={schema:'comtax.coverage/1',plan:d.plan,change:d.checks.enrollment.change_hash,at:snapshot.workers.map(w=>w.at),
+  cells:Object.fromEntries(d.cells.filter(c=>!d.checks.enrollment.change.retired.includes(c.arm)).map(c=>[c.cell,[0,0,0,0,2*c.n,...Array(11).fill(0)]]))};
+const holdKey=d.cells.find(c=>c.setting==='bank').cell;
+coverage.cells[holdKey][4]--;
+coverage.cells[holdKey][5]++;
+assert.equal((await read('/api/status')).coverage,null);
+assert.equal((await putCoverage(coverage,{Origin:'https://other.test'})).status,403);
+assert.equal((await putCoverage({...coverage,raw:'do not store'})).status,422);
+assert.equal((await putCoverage({...coverage,cells:{}})).status,422);
+assert.equal((await putCoverage({...coverage,at:[1,2,3,700]})).status,422);
+assert.equal((await putCoverage(coverage)).status,201);
+assert.equal((await putCoverage(coverage)).status,200);
+const shifted=(i,n)=>{const obj=structuredClone(coverage);obj.cells[holdKey][i]=n;return obj};
+assert.equal((await putCoverage(shifted(0,'text'))).status,422);
+assert.equal((await putCoverage(shifted(1,1))).status,422);
+assert.equal((await putCoverage(shifted(1,-1))).status,422);
+const badGate=shifted(6,1); badGate.cells[holdKey][5]=0;
+assert.equal((await putCoverage(badGate)).status,422);
+const different=shifted(0,1);different.cells[holdKey][5]=0;
+assert.equal((await putCoverage(different)).status,409);
+assert.equal((await putCoverage({...coverage,at:coverage.at.map(n=>n-1)})).status,409);
+different.at=different.at.map(n=>n+1);
+assert.equal((await putCoverage(different)).status,201);
+const afterCoverage=await read('/api/status');
+assert.deepEqual(afterCoverage.coverage,different);
+assert.deepEqual(afterCoverage.workers,withPauses);
+console.log('PASS · coverage reconciliation, hold reasons, timestamp and readback');

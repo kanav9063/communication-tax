@@ -8,7 +8,7 @@ if (data.schema!=='comtax.site/1'||data.plan!==data.checks.placement.plan) throw
 const assets={'/':['text/html',read('index.html')],'/app.js':['text/javascript',read('app.js')],
   '/capacity.js':['text/javascript',read('capacity.js')],'/theme.css':['text/css',read('theme.css')],
   '/mark.svg':['image/svg+xml',read('mark.svg')]};
-for(const file of ['shared','workers','enrollment','runplan','overview','registry','design','evidence','budget','release','reader','compare','paired','behavior','goals','uptake'])assets['/'+file+'.js']=['text/javascript',read(file+'.js')];
+for(const file of ['shared','coverage','workers','enrollment','runplan','overview','registry','design','evidence','budget','release','reader','compare','paired','behavior','goals','uptake'])assets['/'+file+'.js']=['text/javascript',read(file+'.js')];
 const out=path.join(root,'dist/server');
 fs.mkdirSync(out,{recursive:true});
 const js='const DATA='+JSON.stringify(data)+';\nconst STATIC='+JSON.stringify(assets)+';\n'+

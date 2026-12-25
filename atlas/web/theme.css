@@ -551,3 +551,16 @@ body:has(#detail[open]){overflow:hidden}
 @media (min-width:600px) and (max-width:885px){
  #worker-snapshot .data-list tr{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+#coverage-overview .worker-notes{line-height:1.55}
+#coverage-overview .worker-notes>p{max-width:80ch;margin:.5rem 0 1rem}
+#coverage-overview th{min-width:0;white-space:normal}
+#coverage-overview .worker-notes td{white-space:nowrap}
+@media(min-width:961px){
+  #coverage-overview>.scroll :is(td,th){padding:12px 8px;font-size:.8rem}
+  #coverage-overview>.scroll :is(td,th):first-child{padding-left:var(--pad)}
+  #coverage-overview>.scroll :is(td,th):last-child{padding-right:var(--pad)}
+}
+@media(max-width:960px){
+  #coverage-overview>.scroll .data-list tr{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

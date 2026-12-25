@@ -1,3 +1,4 @@
+import {coverageTable} from './coverage.js';
 import {workerTable} from './workers.js';
 /** Priority is based on the question a comparison answers, never past outcomes. */
 import {D,S,P,$,live,rec,stat,count,pc,link,inside,title,panelHead,info,table,details,usd,fmt,sum} from './shared.js';
@@ -54,11 +55,12 @@ export function runplan(){
     ${stat('Main comparisons',count(planned),'Two solvers · two repeats')}
     ${stat('Closed',live.ready?count(done):'—',live.ready?pc(done,planned)+' of main assignments':'Sync unavailable')}
     ${stat('Incomplete',live.ready?count(incomplete):'—','Retained without a score')}
-    ${stat('Awaiting receipt',live.ready?count(planned-done-incomplete):'—','Includes in-flight and unsynced work')}
+    ${stat('Awaiting receipt',live.ready?count(planned-done-incomplete):'—','Includes blocked, open and unsynced work')}
   </div>
   <div class="vstack">
     ${info('Counts come from the last synchronized study receipts. They include correct and incorrect answers. Pilots, scripted checks and the retired “Be concise” pair are separate. A closed record can still need review.')}
     ${workerTable()}
+    ${coverageTable()}
     ${section('1 · Main comparisons','Gemma 4 26B and Haiku 5.5. The same 154 Telecom faults appear under both manuals. Banking adds 96 distinct cases.',primary)}
     <section class="panel pad"><h2>One comparison at a time</h2>
       <p>Compare the original prompt and a spelling control with five ways of requesting shorter replies. We test Minimize, the 25/100 guideline, Caveman, a ten-word limit and a ten-word limit with additional formatting rules.</p>
