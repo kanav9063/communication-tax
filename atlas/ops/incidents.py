@@ -385,8 +385,64 @@ def verify_empty_claude(events, model):
     return EMPTY_CLAUDE
 
 
+READ_TIMEOUT = "provider-read-timeout/1"
+
+
+def verify_timeout(events, total):
+    """Preserve one unanswered provider request as unpriced and ungraded.
+
+    A production timeout can occur after remote execution. An operator must
+    review it and the client must never repeat it as if no request were sent.
+    """
+    require(
+        len(events) >= 3 and [x["kind"] for x in events[-2:]] == ["request", "failure"],
+        "Not a terminal unanswered request",
+    )
+    request, failure = (x["payload"] for x in events[-2:])
+    asked = [x["payload"]["call"] for x in events if x["kind"] == "request"]
+    received = [x["payload"]["call"] for x in events if x["kind"] == "response"]
+    require(
+        request["call"] == failure["call"]
+        and request["role"] == failure["phase"]
+        and failure["code"] == "ProviderFailure"
+        and failure["message"] == "Vertex request failed (ReadTimeout)"
+        and failure.get("http") is None
+        and failure["retryable"] is True
+        and failure["elapsed_ms"] > 0,
+        "Different transport failure",
+    )
+    require(
+        total["requests"] == len(asked)
+        and len(set(asked)) == len(asked)
+        and received == asked[:-1]
+        and total.get("missing_response") == total.get("unknown_cost") == 1
+        and not total.get("retry_calls")
+        and total["usd_known"] >= 0,
+        "Different usage gap",
+    )
+    return READ_TIMEOUT
+
+
+def reviewed(folder, frozen):
+    """Require the exact independent replay corresponding to the saved decision."""
+    label = frozen.get("classification")
+    if label == READ_TIMEOUT:
+        return incident(folder, reviewed_timeout=True)
+    return incident(
+        folder,
+        reviewed_simulator_refusal=label == SIMULATOR_REFUSAL,
+        reviewed_partial=label == PARTIAL_OUTPUT,
+        reviewed_empty=label == EMPTY_CLAUDE,
+    )
+
+
 def incident(
-    folder, *, reviewed_simulator_refusal=False, reviewed_partial=False, reviewed_empty=False
+    folder,
+    *,
+    reviewed_simulator_refusal=False,
+    reviewed_partial=False,
+    reviewed_empty=False,
+    reviewed_timeout=False,
 ):
     """Compare original and restored evidence even when the worker exited nonzero."""
     folder = Path(folder)
@@ -423,15 +479,23 @@ def incident(
         bill = expense(copy, lane, run)
         require(
             bill == receipt["cost"]
-            and not bill["total"].get("unknown_cost")
-            and not bill["total"].get("missing_response"),
+            and (
+                reviewed_timeout
+                or (
+                    not bill["total"].get("unknown_cost")
+                    and not bill["total"].get("missing_response")
+                )
+            ),
             "Incomplete usage",
         )
         require(
-            sum((reviewed_simulator_refusal, reviewed_partial, reviewed_empty)) <= 1,
+            sum((reviewed_simulator_refusal, reviewed_partial, reviewed_empty, reviewed_timeout))
+            <= 1,
             "Ambiguous review",
         )
-        if reviewed_empty:
+        if reviewed_timeout:
+            classification = verify_timeout(tx, bill["total"])
+        elif reviewed_empty:
             classification = verify_empty_claude(tx, row["model"])
         elif reviewed_partial:
             classification = (

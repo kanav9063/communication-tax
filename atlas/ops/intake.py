@@ -100,22 +100,23 @@ def remaining(root, rows, decision):
         "Unregistered incident",
     )
     for run, expected in exceptions.items():
-        from ops.incidents import EMPTY_CLAUDE, PARTIAL_OUTPUT, SIMULATOR_REFUSAL, incident
+        from ops.incidents import (
+            EMPTY_CLAUDE,
+            PARTIAL_OUTPUT,
+            READ_TIMEOUT,
+            SIMULATOR_REFUSAL,
+            reviewed,
+        )
 
         frozen = json.loads((Path(root) / "incidents" / (run + ".json")).read_bytes())
         refusal = frozen.get("classification") == SIMULATOR_REFUSAL
         partial = frozen.get("classification") == PARTIAL_OUTPUT
         empty = frozen.get("classification") == EMPTY_CLAUDE
-        if refusal or partial or empty:
+        if refusal or partial or empty or frozen.get("classification") == READ_TIMEOUT:
             require(
                 decision.get("operator_holds", {}).get(run) == expected, "Operator review required"
             )
-        proof = incident(
-            Path(root) / "runs" / run,
-            reviewed_simulator_refusal=refusal,
-            reviewed_partial=partial,
-            reviewed_empty=empty,
-        )
+        proof = reviewed(Path(root) / "runs" / run, frozen)
         require(proof == frozen and digest(proof) == expected, "Unverified incomplete result")
     prior = prior_heads(root, [r for r in rows if r["run"] not in exceptions])
     require(prior == decision.get("completed", {}), "Different prior executions")

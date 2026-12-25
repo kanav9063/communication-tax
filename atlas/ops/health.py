@@ -155,6 +155,19 @@ def classify(path, incidents):
         state = "complete"
     elif a.get("status") == "failure" and billed and run in incidents:
         state = "incomplete"
+    elif a.get("status") == "failure" and run in incidents and not billed:
+        from ops.incidents import READ_TIMEOUT
+
+        proof = json.loads((path.parent.parent.parent / "incidents" / (run + ".json")).read_bytes())
+        ok = (
+            proof["classification"] == READ_TIMEOUT
+            and proof["receipt"] == digest(d)
+            and proof["head"] == a["head"]
+            and proof["run"] == run
+            and proof["outcome"] is None
+            and t.get("unknown_cost") == t.get("missing_response") == 1
+        )
+        state = "incomplete" if ok else "hold"
     else:
         state = "hold"
     return state, d.get("elapsed_s", 0), t.get("requests", 0), t.get("usd_known", 0), billed

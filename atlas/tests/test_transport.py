@@ -1,0 +1,87 @@
+"""Recover an unpriced timeout only by explicit review."""
+
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+
+from comtax.ledger import digest
+from ops.health import classify
+from ops.incidents import READ_TIMEOUT, verify_timeout
+
+
+class TransportTest(TestCase):
+    def setUp(self):
+        self.events = [
+            dict(kind="request", payload=dict(call="first")),
+            dict(kind="response", payload=dict(call="first")),
+            dict(kind="request", payload=dict(call="last", role="solver")),
+            dict(
+                kind="failure",
+                payload=dict(
+                    phase="solver",
+                    call="last",
+                    code="ProviderFailure",
+                    message="Vertex request failed (ReadTimeout)",
+                    http=None,
+                    retryable=True,
+                    elapsed_ms=120001,
+                ),
+            ),
+        ]
+        self.total = dict(requests=2, usd_known=0.4, missing_response=1, unknown_cost=1)
+
+    def test_only_the_final_request_is_missing(self):
+        self.assertEqual(verify_timeout(self.events, self.total), READ_TIMEOUT)
+        for wrong in (
+            dict(retry_calls=1),
+            dict(unknown_cost=0),
+            dict(requests=1),
+            dict(missing_response=2),
+        ):
+            self.assertRaises(ValueError, verify_timeout, self.events, self.total | wrong)
+        self.assertRaises(ValueError, verify_timeout, self.events[1:], self.total)
+        for key, value in (
+            ("call", "first"),
+            ("http", 403),
+            ("retryable", False),
+            ("message", "other"),
+        ):
+            self.assertRaises(
+                ValueError,
+                verify_timeout,
+                self.events[:-1]
+                + [dict(kind="failure", payload=self.events[-1]["payload"] | {key: value})],
+                self.total,
+            )
+
+    def test_only_an_exact_marker_accepts_an_unpriced_failure(self):
+        with TemporaryDirectory() as tmp:
+            name = "bank.haiku.base.001.1"
+            folder = Path(tmp) / "runs" / name
+            folder.mkdir(parents=True)
+            p = folder / "receipt.json"
+            receipt = dict(
+                audit=dict(status="failure", head="h"),
+                cost=dict(total=self.total),
+                run=name,
+                lane="study",
+            )
+            p.write_text(json.dumps(receipt))
+            self.assertEqual(classify(p, set())[0], "hold")
+            proof = Path(tmp) / "incidents" / (name + ".json")
+            proof.parent.mkdir()
+            proof.write_text(
+                json.dumps(
+                    dict(
+                        classification=READ_TIMEOUT,
+                        head="h",
+                        outcome=None,
+                        run=name,
+                        receipt=digest(receipt),
+                    )
+                )
+            )
+            self.assertEqual(classify(p, {name}), ("incomplete", 0, 2, 0.4, False))
+            p.write_text(json.dumps(receipt | dict(elapsed_s=5)))
+            self.assertEqual(classify(p, {name})[0], "hold")

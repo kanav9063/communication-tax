@@ -66,9 +66,10 @@ def closed(folder, row, worker, incidents):
     bill = receipt["cost"]["total"]
     duration, price = receipt["elapsed_s"], bill["usd_known"]
     require(all(math.isfinite(x) and x >= 0 for x in (duration, price)), "Invalid usage")
-    require(not bill.get("unknown_cost") and not bill.get("missing_response"), "Partial usage")
+    unknown = bill.get("unknown_cost", 0) or bill.get("missing_response", 0)
     marker = incidents / (folder.name + ".json")
     if info["status"] == "complete":
+        require(not unknown, "Partial usage")
         require(
             receipt["restored"]
             and not receipt.get("worker_error")
@@ -79,20 +80,18 @@ def closed(folder, row, worker, incidents):
         )
         state = "closed"
     elif info["status"] == "failure" and marker.is_file():
-        from ops.incidents import EMPTY_CLAUDE, PARTIAL_OUTPUT, SIMULATOR_REFUSAL, incident
+        from ops.incidents import READ_TIMEOUT, reviewed
 
         frozen = json.loads(marker.read_bytes())
-        proof = incident(
-            folder,
-            reviewed_simulator_refusal=frozen.get("classification") == SIMULATOR_REFUSAL,
-            reviewed_partial=frozen.get("classification") == PARTIAL_OUTPUT,
-            reviewed_empty=frozen.get("classification") == EMPTY_CLAUDE,
-        )
+        proof = reviewed(folder, frozen)
+        require(not unknown or proof["classification"] == READ_TIMEOUT, "Partial usage")
         require(proof == frozen, "Changed incident")
         state = "incomplete"
     else:
         state = "hold"
-    return state, dict(head=info["head"], usd=price, seconds=duration, calls=bill["requests"])
+    return state, dict(
+        head=info["head"], usd=price, seconds=duration, calls=bill["requests"], unpriced=unknown
+    )
 
 
 def inspect_folder(folder, row, worker, replicas):
@@ -146,6 +145,8 @@ def census(root, worker, replicas, rows):
         if "usd" in meta:
             costs["usd"] += meta["usd"]
             costs["calls"] += meta["calls"]
+            if meta.get("unpriced"):
+                costs["unpriced"] += meta["unpriced"]
         records[run] = dict(status=state, **meta)
     require(not found, "Unassigned or foreign run directory")
     return dict(
