@@ -20,7 +20,7 @@ from comtax.release import LIMITS
 from comtax.site import private_write
 from ops.continuity import Continuity
 from ops.intake import active, remaining
-from ops.lineage import check_parent, copy_parent
+from ops.lineage import check_parent, copy_parent, verified_measures
 from ops.qualification import capacity, order, qualify
 from ops.worker import ENVIRONMENTS, run_worker, worker_command
 
@@ -92,7 +92,8 @@ def perform(args, job, opt, cmd):
         and audit.get("status") == "complete"
         and not total.get("unknown_cost")
         and not total.get("missing_response")
-        and summary.get("score_count", 0) > 10
+        and not summary.get("worker_error")
+        and verified_measures(output, summary, by_id(run)["method"])
         and not summary.get("grading_error")
     )
     return {

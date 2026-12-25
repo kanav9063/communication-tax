@@ -9,6 +9,51 @@ from comtax.ledger import Ledger, digest
 from comtax.plan import by_id, require
 from ops import postclose
 
+BASE_METRICS = frozenset(
+    (
+        "ten.message",
+        "ten.all",
+        "ten.joint",
+        "script.devanagari",
+        "script.latin",
+        "guideline.message",
+        "guideline.episode",
+        "style.list_marker",
+        "work.solver_tools",
+        "work.user_questions",
+    )
+)
+
+
+def sufficient_count(receipt, method):
+    """An edit never repeats or claims its parent's behavioral measurements."""
+    n = receipt.get("score_count")
+    if type(n) is not int:
+        return False
+    if method == "solver":
+        return n > len(BASE_METRICS)
+    if method == "conditional":
+        return n == len(BASE_METRICS)
+    return False
+
+
+def verified_measures(folder, receipt, method):
+    """Require the complete original grade set for a final-only edit."""
+    if not sufficient_count(receipt, method):
+        return False
+    if method == "solver":
+        return True
+    with Ledger(postclose.database(folder), read_only=True) as log:
+        [(aid, lane, run, _)] = targets(log, folder.name)
+        scores = log.scores(aid)
+        return (
+            lane == receipt["lane"]
+            and run == receipt["run"]
+            and len(scores) == len(BASE_METRICS)
+            and {v["metric"] for v in scores} == BASE_METRICS
+            and inspect(log, aid) == receipt["audit"]
+        )
+
 
 def targets(log, run):
     """Return only attempts owned by this assignment. Validate any other contents."""

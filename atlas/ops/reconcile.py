@@ -22,6 +22,7 @@ from comtax.routing import plan_hash
 from comtax.site import private_write
 from ops import postclose
 from ops.intake import CHANGE, active
+from ops.lineage import verified_measures
 from ops.packets import check_job
 
 CORE = ("published", "revised", "bank")
@@ -73,7 +74,7 @@ def closed(folder, row, worker, incidents):
             and not receipt.get("worker_error")
             and not receipt.get("grading_error")
             and not marker.exists()
-            and receipt["score_count"] > 10,
+            and verified_measures(folder, receipt, row["method"]),
             "Inconsistent closure",
         )
         state = "closed"

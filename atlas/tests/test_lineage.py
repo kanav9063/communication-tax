@@ -16,7 +16,14 @@ from comtax.plan import by_id
 from comtax.relay import serve
 from comtax.scripted_wire import Offline
 from comtax.site import private_write
-from ops.lineage import check_parent, copy_parent, expense, targets
+from ops.lineage import (
+    check_parent,
+    copy_parent,
+    expense,
+    sufficient_count,
+    targets,
+    verified_measures,
+)
 from ops.packets import checked_rows
 from study import select
 
@@ -120,6 +127,28 @@ class LineageTest(TestCase):
         with Ledger(journal, read_only=True) as log:
             self.assertEqual(len(targets(log, run)), 1)
             self.assertEqual(expense(log, "fixture", run)["total"].get("requests"), 1)
+
+        folder = self.path / run
+        receipt = dict(lane="fixture", run=run, audit=info, score_count=10)
+        with patch("ops.lineage.postclose.database", return_value=journal):
+            self.assertTrue(verified_measures(folder, receipt, "conditional"))
+            self.assertFalse(verified_measures(folder, receipt, "solver"))
+            original = Ledger.scores
+
+            def duplicated(log, ident):
+                scores = original(log, ident)
+                if ident == info["aid"]:
+                    scores[-1] = scores[0]
+                return scores
+
+            with patch.object(Ledger, "scores", duplicated):
+                self.assertFalse(verified_measures(folder, receipt, "conditional"))
+
+    def test_counts_are_specific_to_the_assignment(self):
+        for count in (0, 9, 10, 11, 17):
+            self.assertEqual(sufficient_count(dict(score_count=count), "solver"), count > 10)
+            self.assertEqual(sufficient_count(dict(score_count=count), "conditional"), count == 10)
+        self.assertFalse(sufficient_count(dict(score_count=10), "unknown"))
 
     def test_no_final(self):
         folder = self.make(empty=True)

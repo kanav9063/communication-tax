@@ -15,12 +15,13 @@ from pathlib import Path
 
 from comtax.ledger import digest
 from comtax.placement import table
-from comtax.plan import cells, read, require
+from comtax.plan import cells, method, read, require
 from comtax.routing import plan_hash
 from comtax.site import private_write
 from ops import postclose
 from ops.copies import accepted
 from ops.intake import CHANGE, active
+from ops.lineage import sufficient_count
 from ops.reconcile import CORE
 
 
@@ -148,7 +149,7 @@ def classify(path, incidents):
         and d.get("restored")
         and not d.get("worker_error")
         and not d.get("grading_error")
-        and d.get("score_count", 0) > 10
+        and sufficient_count(d, method(run.split(".")[0], run.split(".")[2]))
     )
     if ok and billed and run not in incidents:
         state = "complete"
