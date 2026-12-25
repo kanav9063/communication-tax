@@ -104,3 +104,39 @@ The [editor budget probe](../evaluation/budget_probe.py) accepts only verified, 
 ### When a worker closes without confirming a completed grade
 
 A worker can finish grading before the host receives confirmation. Keep the original error and receipt. For a sealed attempt at the container wall limit, an operator can replay both local journals offline. The wall clock alone cannot establish why the process exited. Require an identical event history, all logged requests and responses, full billing, the original native grade, ten reproducible measurements and agreement with the frozen assignment. Add missing diagnostics in a separate file and verify the original scores again. Keep the replay record with the backup. Report how many observations required this step and check whether excluding them changes the estimate. A missing grade or a failed comparison stays unresolved. Never rerun the model to obtain a different outcome.
+
+### Audit a closed snapshot
+
+Run the checks in a private location. Each destination independently checks the
+export batches against its own verified copies. Supply the count from the copy
+manifests, including historical runs retired after launch. Use a fresh output
+path each time. The input directories contain only count and score packets.
+
+```bash
+python -m ops.report check --vault "$VAULT" --expected "$COPIED" --out "$CHECK" "$EXPORT_DIR"
+python -m ops.report contrast --expected "$CLOSED" --out "$REPORT" "$CHECK_A" "$CHECK_B"
+```
+
+The first step matches the hash, lane, worker, assignment, attempt, terminal
+state and outcome. It recomputes twelve measurements by following recorded
+drafts, deliveries and tool calls. A missing delivery cannot establish adherence.
+The second step takes the union of all checked files. It rejects a duplicate
+assignment or a different plan. The source digests identify the snapshot.
+An assignment outside the snapshot may still be in flight or awaiting admission.
+Consult the roster audit to distinguish these cases.
+
+Each comparison reports the right arm minus the left in percentage points.
+Its two means use exactly the tasks with both arms observed in both repeats.
+The 95 percent intervals resample these tasks 10,000 times. The missing-data
+range instead covers the full assigned grid. For the joint endpoint, an
+independently graded episode with no message cannot count as a joint pass.
+An ungraded episode can contribute zero or one to the bounds. The report
+also recomputes the comparison without offline recovery if either side has a
+recovered grade. A final-only rewrite has no independent outcome. It receives
+delivery measurements and is excluded from native comparisons.
+
+A ten-word statistic only measures length. It cannot certify a bundled
+formatting rule, a qualitative goal or preservation of meaning. The collection
+of comparisons is descriptive. It includes all planned directions and does
+not adjust the individual intervals for multiple comparisons. Do not choose
+assignments or end collection based on intermediate differences.
