@@ -150,10 +150,10 @@ def communicate(cmd, folder, job, limits):
             finally:
                 proc.stdin.close()
                 try:
-                    proc.wait(timeout=18)
+                    proc.wait(timeout=180)
                 except subprocess.TimeoutExpired:
                     proc.terminate()
-                    proc.wait(timeout=8)
+                    proc.wait(timeout=20)
             require(proc.returncode == 0, "Worker exited without confirmation")
             return report
     finally:

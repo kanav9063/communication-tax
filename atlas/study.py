@@ -70,6 +70,12 @@ def one(args, number, job):
         style=args.style,
     )
     cmd = worker_command(opt, ENVIRONMENTS[args.setting])
+    return perform(args, job, opt, cmd)
+
+
+def perform(args, job, opt, cmd):
+    """Retain the same ledger and audit path for repository and dialogue jobs."""
+    run, output = job["run"], opt.output
     limits = {k: 2 * LIMITS[args.setting] + 8 for k in endpoints(by_id(run))}
     private_write(output / "job.json", job)
     if job["parent"]:
@@ -100,7 +106,7 @@ def one(args, number, job):
     }
 
 
-def bounded(args, jobs, folder, policy=None):
+def bounded(args, jobs, folder, policy=None, *, executor=None, ram=None):
     """Stop on an integrity incident and drain calls already sent."""
     control = Continuity(args.root, policy)
     reports = []
@@ -119,12 +125,12 @@ def bounded(args, jobs, folder, policy=None):
                     break
                 number, job = item
                 try:
-                    capacity(args.root, args.jobs, 10 if args.setting == "car" else 4)
+                    capacity(args.root, args.jobs, ram or (10 if args.setting == "car" else 4))
                 except Exception:
                     reason = "capacity-check"
                     accepting = False
                     break
-                active[pool.submit(one, args, number, job)] = job["run"]
+                active[pool.submit(executor or one, args, number, job)] = job["run"]
             if not active:
                 break
             completed, _ = wait(active, return_when=FIRST_COMPLETED)
@@ -187,6 +193,14 @@ def main(args):
         )
         for row in rows
     ]
+    return register(args, rows, jobs, decision, evidence)
+
+
+def register(args, rows, jobs, decision, evidence, *, executor=None, ram=None):
+    """Bind the immutable order and optional final-only parents before admission."""
+    require([j["run"] for j in jobs] == [r["run"] for r in rows] and jobs, "Changed order")
+    policy = decision.get("continuity")
+    Continuity(args.root, policy)
     require(
         not any((args.root / "runs" / r["run"]).exists() for r in rows),
         "Already attempted. Review before retry",
@@ -222,7 +236,7 @@ def main(args):
     if not args.authorized_study:
         return True
     start = time.monotonic()
-    completed = bounded(args, jobs, folder, policy)
+    completed = bounded(args, jobs, folder, policy, executor=executor, ram=ram)
     print(
         "Clean close" if completed else "Review required",
         round(time.monotonic() - start, 2),

@@ -18,6 +18,7 @@ from comtax.ledger import digest
 from comtax.plan import require, schedule
 from comtax.review import census
 from comtax.site import private_write
+from ops import postclose
 from ops.intake import CHANGE, active
 from ops.lineage import targets
 from ops.packets import SealedJournal, check_job
@@ -45,7 +46,7 @@ class Shards:
                 self.open.append(run)
                 continue
             receipt = check_job(folder, "study")
-            with SealedJournal(folder / "copy.sqlite", read_only=True) as log:
+            with SealedJournal(postclose.database(folder), read_only=True) as log:
                 attempts = targets(log, run)
                 require(len(attempts) <= 1, "Use the retry review procedure")
                 if not attempts:
@@ -62,9 +63,9 @@ class Shards:
                 )
                 if len(log.attempts()) > len(attempts):
                     parent = log.attempts()[0][0]
-                    self.parents.setdefault(parent, folder / "copy.sqlite")
+                    self.parents.setdefault(parent, postclose.database(folder))
                 self.rows.extend(attempts)
-                self.journals[aid] = folder / "copy.sqlite"
+                self.journals[aid] = postclose.database(folder)
                 self.receipts[aid] = receipt
 
     def attempts(self):

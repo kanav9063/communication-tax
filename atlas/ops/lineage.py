@@ -7,6 +7,7 @@ from comtax.custody import finance, inventory
 from comtax.dispatch import validate_job
 from comtax.ledger import Ledger, digest
 from comtax.plan import by_id, require
+from ops import postclose
 
 
 def targets(log, run):
@@ -46,7 +47,7 @@ def check_parent(folder, job, *, target=None):
         and source["attempt"] == 1,
         "Unverified parent order",
     )
-    receipt = json.loads((folder / "receipt.json").read_bytes())
+    receipt = postclose.read_receipt(folder)
     require(
         receipt["run"] == row["parent"]
         and receipt["lane"] == job["lane"]
@@ -55,7 +56,7 @@ def check_parent(folder, job, *, target=None):
         and not receipt.get("worker_error"),
         "Parent receipt unavailable",
     )
-    with Ledger(folder / "copy.sqlite", read_only=True) as log:
+    with Ledger(postclose.database(folder), read_only=True) as log:
         log.db.execute("BEGIN")
         [(aid, lane, run, number)] = log.attempts()
         require(

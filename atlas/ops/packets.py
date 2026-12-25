@@ -19,6 +19,7 @@ from comtax.ledger import Ledger, digest, wire
 from comtax.plan import by_id, require
 from comtax.site import SCHEMA, plan_hash, private_write, sample
 from evaluation.secondary import attach as secondary
+from ops import postclose
 from ops.lineage import targets
 
 
@@ -65,7 +66,7 @@ def safe_labels(row):
 
 def check_job(folder, lane):
     job = json.loads((folder / "job.json").read_bytes())
-    receipt = json.loads((folder / "receipt.json").read_bytes())
+    receipt = postclose.read_receipt(folder)
     require(job["lane"] == receipt["lane"] == lane, "Lane mismatch")
     require(job["run"] == receipt["run"] == folder.name, "Identity mismatch")
     require(job["plan"] == plan_hash(), "Manifest changed")
@@ -91,7 +92,7 @@ def scoring_copy(source, path, run):
 
 def checked_rows(folder, lane, backfills=None):
     receipt = check_job(folder, lane)
-    src = folder / "copy.sqlite"
+    src = postclose.database(folder)
     with SealedJournal(src, read_only=True) as source:
         source.db.execute("BEGIN")
         record = inventory(source, validate=False)

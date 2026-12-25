@@ -13,7 +13,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from comtax.checkout import Config
-from comtax.dispatch import validate_job
+from comtax.dispatch import execute, validate_job
 from comtax.ledger import Ledger
 from comtax.plan import require
 from comtax.relay import Pipe, receive, send
@@ -30,14 +30,25 @@ def run(args, source, out):
     job = receive(source)
     row = validate_job(job)
     require(
-        row["method"] == "solver" and row["setting"] in {"verified", "opening", "pro", "dialogue"},
+        row["method"] in ("solver", "conditional")
+        and row["setting"] in {"verified", "opening", "pro", "dialogue"},
         "A repository solver is required",
     )
     client = Pipe(source, out, job["lane"] == "fixture")
     cfg = profile(args.config, args.number)
     with Ledger(args.output / "run.sqlite") as log:
-        require(not log.attempts(), "Controller output exists")
-        receipt = run_one(log, job, client, args.inputs, cfg, args.output, args.controls)
+        if row["method"] == "conditional":
+            require(
+                job["parent"]
+                and job["lane"] == "study"
+                and len(log.attempts()) == 1
+                and log.attempts()[0][0] == job["parent"],
+                "Unverified final-only source",
+            )
+            receipt = execute(log, job, client)
+        else:
+            require(not log.attempts(), "Controller output exists")
+            receipt = run_one(log, job, client, args.inputs, cfg, args.output, args.controls)
         send(out, dict(kind="done", aid=receipt["aid"], head=receipt["head"]))
 
 

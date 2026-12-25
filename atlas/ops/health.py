@@ -18,6 +18,7 @@ from comtax.placement import table
 from comtax.plan import cells, read, require
 from comtax.routing import plan_hash
 from comtax.site import private_write
+from ops import postclose
 from ops.copies import accepted
 from ops.intake import CHANGE, active
 from ops.reconcile import CORE
@@ -136,7 +137,7 @@ def unattended(root, known, seen, pending):
 
 
 def classify(path, incidents):
-    d = load(path)
+    d = postclose.read_receipt(path.parent, full=False)
     run = path.parent.name
     require(d.get("lane") == "study" and d.get("run") == run, "Incorrect receipt")
     a = d.get("audit", {})

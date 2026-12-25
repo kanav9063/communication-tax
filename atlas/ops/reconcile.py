@@ -20,6 +20,7 @@ from comtax.plan import read, require, schedule
 from comtax.release import sha256
 from comtax.routing import plan_hash
 from comtax.site import private_write
+from ops import postclose
 from ops.intake import CHANGE, active
 from ops.packets import check_job
 
@@ -38,7 +39,7 @@ def archived(folder, replicas):
     copies = [root / folder.name for root in replicas if (root / folder.name).exists()]
     if not copies:
         return False
-    for name in EVIDENCE:
+    for name in EVIDENCE + postclose.evidence_names(folder):
         original = fingerprint(folder / name)
         for copy in copies:
             require(fingerprint(copy / name) == original, "Replica mismatch")
@@ -57,7 +58,7 @@ def closed(folder, row, worker, incidents):
         and sha256(info["head"]),
         "Wrong audit",
     )
-    for name in EVIDENCE:
+    for name in EVIDENCE + postclose.evidence_names(folder):
         path = folder / name
         require(path.is_file() and not path.is_symlink(), "Incomplete packet")
     require((folder / "copy.sqlite").stat().st_size > 0, "Empty backup")
@@ -77,11 +78,14 @@ def closed(folder, row, worker, incidents):
         )
         state = "closed"
     elif info["status"] == "failure" and marker.is_file():
-        from ops.incidents import SIMULATOR_REFUSAL, incident
+        from ops.incidents import EMPTY_CLAUDE, PARTIAL_OUTPUT, SIMULATOR_REFUSAL, incident
 
         frozen = json.loads(marker.read_bytes())
         proof = incident(
-            folder, reviewed_simulator_refusal=frozen.get("classification") == SIMULATOR_REFUSAL
+            folder,
+            reviewed_simulator_refusal=frozen.get("classification") == SIMULATOR_REFUSAL,
+            reviewed_partial=frozen.get("classification") == PARTIAL_OUTPUT,
+            reviewed_empty=frozen.get("classification") == EMPTY_CLAUDE,
         )
         require(proof == frozen, "Changed incident")
         state = "incomplete"

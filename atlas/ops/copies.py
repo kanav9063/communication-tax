@@ -17,6 +17,7 @@ from pathlib import Path
 from comtax.ledger import digest
 from comtax.plan import require
 from comtax.site import private_write
+from ops import postclose
 from ops.reconcile import EVIDENCE, fingerprint
 
 VERSION = "comtax.copy/1"
@@ -37,7 +38,7 @@ def member(path):
         "Unexpected replica name",
     )
     require(
-        (len(pieces) == 3 and pieces[0] == "runs" and pieces[-1] in EVIDENCE)
+        (len(pieces) == 3 and pieces[0] == "runs" and pieces[-1] in EVIDENCE + postclose.EXTRA)
         or (len(pieces) == 2 and pieces[0] in ("decisions", "incidents") and path.endswith(".json"))
         or (
             len(pieces) == 3
@@ -92,7 +93,12 @@ def prepare(source, history, origin, destination, key, *, now=None, limit=None):
             continue
         payload = json.loads(r.read_bytes())
         require(payload["lane"] == "study" and payload["run"] == r.parent.name, "Wrong identity")
-        for name in EVIDENCE:
+        extras = postclose.evidence_names(r.parent)
+        if payload.get("worker_error") == "TimeoutExpired" and not extras:
+            continue  # Waiting for a read-only replay or a separate incident decision.
+        if extras:
+            postclose.read_receipt(r.parent)
+        for name in EVIDENCE + extras:
             p = r.parent / name
             rel = p.relative_to(source).as_posix()
             files[rel] = check_file(source, rel)
@@ -125,7 +131,12 @@ def verify(source, manifest, origin, destination, key):
     )
     paths = {p for p in data["files"] if p.startswith("runs/")}
     require(
-        paths == {"runs/" + r + "/" + f for r in data["runs"] for f in EVIDENCE}
+        paths
+        == {
+            "runs/" + r + "/" + f
+            for r in data["runs"]
+            for f in EVIDENCE + postclose.evidence_names(source / "runs" / r)
+        }
         and len(data["runs"]) == len(set(data["runs"])),
         "Missing or repeated attempt",
     )

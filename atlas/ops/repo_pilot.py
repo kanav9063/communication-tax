@@ -80,7 +80,7 @@ class Fixture:
         return reply(endpoint(model)[0], self.actions.popleft())
 
 
-def command(inputs, config, controls, output, number, paths):
+def command(inputs, config, controls, output, number, paths, *, style=None):
     # The relay has the provider credentials. Only pass the paths needed to run
     # the offline controller. The checkout itself has no host mounts.
     libs = [str(ROOT), *(str(p.resolve(strict=True)) for p in paths)]
@@ -99,6 +99,7 @@ def command(inputs, config, controls, output, number, paths):
         "PYTHONPATH=" + os.pathsep.join(libs),
         "PYTHONDONTWRITEBYTECODE=1",
         "POLARS_MAX_THREADS=2",
+        *(["COMTAX_STYLE_FILE=" + str(style.resolve(strict=True))] if style else []),
         sys.executable,
         "-B",
         "-m",

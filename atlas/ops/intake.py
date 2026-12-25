@@ -13,6 +13,7 @@ from comtax.ledger import Ledger, digest
 from comtax.placement import worker_for
 from comtax.plan import require, schedule
 from comtax.routing import plan_hash
+from ops import postclose
 from ops.lineage import targets
 
 RETIRED = frozenset(("literal", "literal-silent"))
@@ -68,7 +69,7 @@ def prior_heads(root, rows):
         folder = Path(root) / "runs" / run
         if not folder.exists():
             continue
-        receipt = json.loads((folder / "receipt.json").read_bytes())
+        receipt = postclose.read_receipt(folder)
         require(
             receipt.get("restored")
             and not receipt.get("worker_error")
@@ -76,7 +77,7 @@ def prior_heads(root, rows):
             "Open incident. Review before continuing",
         )
         require(receipt.get("score_count", 0) > 10, "Missing scores")
-        with Ledger(folder / "copy.sqlite", read_only=True) as log:
+        with Ledger(postclose.database(folder), read_only=True) as log:
             [(aid, mode, identity, _)] = targets(log, run)
             require(mode == "study" and identity == run, "Unexpected prior record")
             info = inspect(log, aid)
