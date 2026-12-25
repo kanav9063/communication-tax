@@ -140,6 +140,7 @@ def remaining(root, rows, decision):
             EARLY_DISPATCH_END,
             EMPTY_CLAUDE,
             EMPTY_GEMMA,
+            MISSING_ACTION,
             PARTIAL_OUTPUT,
             READ_TIMEOUT,
             SEAL_FAILED,
@@ -162,6 +163,7 @@ def remaining(root, rows, decision):
             or empty
             or frozen.get("classification")
             in (
+                MISSING_ACTION,
                 READ_TIMEOUT,
                 UNFINISHED_COMMAND,
                 SEAL_INTERRUPTED,

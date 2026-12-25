@@ -12,6 +12,7 @@ from comtax.ledger import Ledger, digest
 from comtax.plan import MODELS, by_id, require
 from ops.clarification_stop import UNKNOWN_BLOCKER, verify_clarification_stop
 from ops.lineage import expense, targets
+from ops.missing_action import MISSING_ACTION, verify_missing_action
 from ops.packets import check_job
 from ops.workspace_stop import (
     EARLY_DISPATCH_END,
@@ -501,6 +502,8 @@ def verify_timeout(events, total):
 def reviewed(folder, frozen):
     """Require the exact independent replay corresponding to the saved decision."""
     label = frozen.get("classification")
+    if label == MISSING_ACTION:
+        return incident(folder, reviewed_missing_action=True)
     if label == UNKNOWN_BLOCKER:
         return incident(folder, reviewed_clarification=True)
     if label in (SEAL_INTERRUPTED, SEAL_LIMIT, SEAL_FAILED):
@@ -525,6 +528,7 @@ def incident(
     folder,
     *,
     reviewed_simulator_refusal=False,
+    reviewed_missing_action=False,
     reviewed_partial=False,
     reviewed_empty=False,
     reviewed_timeout=False,
@@ -582,6 +586,7 @@ def incident(
             sum(
                 (
                     reviewed_simulator_refusal,
+                    reviewed_missing_action,
                     reviewed_partial,
                     reviewed_empty,
                     reviewed_timeout,
@@ -595,7 +600,9 @@ def incident(
             <= 1,
             "Ambiguous review",
         )
-        if reviewed_clarification:
+        if reviewed_missing_action:
+            classification = verify_missing_action(tx, row)
+        elif reviewed_clarification:
             classification = verify_clarification_stop(tx, row, live, copy)
         elif reviewed_editor_refusal:
             classification = verify_editor_refusal(tx, row)
