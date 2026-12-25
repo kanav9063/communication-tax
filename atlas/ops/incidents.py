@@ -1,8 +1,8 @@
 """Identify a specific incomplete model output without repairing or retrying it.
 
-Only a verified empty Gemma response or an accounted output limit qualifies.
-The attempt stays a failure with no native score. A transport error, missing
-usage, safety stop or parser mismatch is not eligible.
+The default admission policy accepts only an accounted no-action response.
+A simulator refusal stops that group and requires separate operator review.
+Keep the failed record and do not replay, change the input or assign a grade.
 """
 
 from pathlib import Path
@@ -195,7 +195,52 @@ CHECKS = {
 }
 
 
-def incident(folder):
+SIMULATOR_REFUSAL = "simulator-refusal/1"
+
+
+def verify_simulator_refusal(events):
+    """A distinct missing outcome, always outside automatic continuation."""
+    from comtax.plan import STUDY
+
+    require(
+        len(events) >= 4 and [x["kind"] for x in events[-3:]] == ["request", "response", "failure"],
+        "Unlinked refusal",
+    )
+    req, res, err = [x["payload"] for x in events[-3:]]
+    raw = res["raw"]
+    require(
+        req["call"] == res["call"] == err["call"]
+        and req["role"] == res["role"] == err["phase"] == "simulator"
+        and req["body"]["provider"] == "claude"
+        and req["model"] == res["model"] == raw["model"] == STUDY["simulator"]["endpoint"]
+        and raw["role"] == "assistant",
+        "Unexpected participant",
+    )
+    require(
+        res["stop"] == raw["stop_reason"] == "refusal"
+        and (raw.get("stop_details") or {}).get("type") == "refusal"
+        and err["message"] == "Provider stopped response: refusal"
+        and err["code"] == "Incomplete"
+        and err["retryable"] is False
+        and err.get("http") is None,
+        "Unverified refusal",
+    )
+    usage = raw["usage"]
+    require(
+        res["usage"]["output"] == usage["output_tokens"] == 0
+        and res["usage"]["input"]
+        == usage["input_tokens"]
+        + usage.get("cache_read_input_tokens", 0)
+        + usage.get("cache_creation_input_tokens", 0)
+        and not res["text"]
+        and not res["tools"]
+        and raw["content"] == [],
+        "Output or usage mismatch",
+    )
+    return SIMULATOR_REFUSAL
+
+
+def incident(folder, *, reviewed_simulator_refusal=False):
     """Compare original and restored evidence even when the worker exited nonzero."""
     folder = Path(folder)
     receipt = check_job(folder, "study")
@@ -235,13 +280,18 @@ def incident(folder):
             and not bill["total"].get("missing_response"),
             "Incomplete usage",
         )
-        require(
-            tx[-2]["payload"].get("model") == MODELS[row["model"]]["endpoint"], "Unexpected model"
-        )
+        if reviewed_simulator_refusal:
+            classification = verify_simulator_refusal(tx)
+        else:
+            require(
+                tx[-2]["payload"].get("model") == MODELS[row["model"]]["endpoint"],
+                "Unexpected model",
+            )
+            classification = CHECKS[row["model"]](tx)
         return dict(
             run=run,
             head=tx[-1]["hash"],
-            classification=CHECKS[row["model"]](tx),
+            classification=classification,
             receipt=digest(receipt),
             requests=bill["total"]["requests"],
             partial_deliveries=sum(e["kind"] == "delivery" for e in tx),

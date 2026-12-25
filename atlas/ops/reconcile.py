@@ -77,9 +77,13 @@ def closed(folder, row, worker, incidents):
         )
         state = "closed"
     elif info["status"] == "failure" and marker.is_file():
-        from ops.incidents import incident
+        from ops.incidents import SIMULATOR_REFUSAL, incident
 
-        require(incident(folder) == json.loads(marker.read_bytes()), "Changed incident")
+        frozen = json.loads(marker.read_bytes())
+        proof = incident(
+            folder, reviewed_simulator_refusal=frozen.get("classification") == SIMULATOR_REFUSAL
+        )
+        require(proof == frozen, "Changed incident")
         state = "incomplete"
     else:
         state = "hold"
