@@ -142,6 +142,7 @@ def remaining(root, rows, decision):
             SIMULATOR_FRAGMENT,
             SIMULATOR_REFUSAL,
             UNFINISHED_COMMAND,
+            UNKNOWN_BLOCKER,
             reviewed,
         )
 
@@ -153,7 +154,7 @@ def remaining(root, rows, decision):
             refusal
             or partial
             or empty
-            or frozen.get("classification") in (READ_TIMEOUT, UNFINISHED_COMMAND)
+            or frozen.get("classification") in (READ_TIMEOUT, UNFINISHED_COMMAND, UNKNOWN_BLOCKER)
         ):
             require(
                 decision.get("operator_holds", {}).get(run) == expected, "Operator review required"

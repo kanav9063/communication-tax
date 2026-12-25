@@ -10,6 +10,7 @@ from pathlib import Path
 from comtax.audit import inspect
 from comtax.ledger import Ledger, digest
 from comtax.plan import MODELS, by_id, require
+from ops.clarification_stop import UNKNOWN_BLOCKER, verify_clarification_stop
 from ops.lineage import expense, targets
 from ops.packets import check_job
 from ops.workspace_stop import UNFINISHED_COMMAND, verify_workspace_stop
@@ -443,6 +444,8 @@ def verify_timeout(events, total):
 def reviewed(folder, frozen):
     """Require the exact independent replay corresponding to the saved decision."""
     label = frozen.get("classification")
+    if label == UNKNOWN_BLOCKER:
+        return incident(folder, reviewed_clarification=True)
     if label == UNFINISHED_COMMAND:
         return incident(folder, reviewed_workspace=True)
     if label == READ_TIMEOUT:
@@ -462,6 +465,7 @@ def incident(
     reviewed_partial=False,
     reviewed_empty=False,
     reviewed_timeout=False,
+    reviewed_clarification=False,
     reviewed_workspace=False,
 ):
     """Compare original and restored evidence even when the worker exited nonzero."""
@@ -515,13 +519,16 @@ def incident(
                     reviewed_partial,
                     reviewed_empty,
                     reviewed_timeout,
+                    reviewed_clarification,
                     reviewed_workspace,
                 )
             )
             <= 1,
             "Ambiguous review",
         )
-        if reviewed_workspace:
+        if reviewed_clarification:
+            classification = verify_clarification_stop(tx, row, live, copy)
+        elif reviewed_workspace:
             classification = verify_workspace_stop(tx, row)
         elif reviewed_timeout:
             classification = verify_timeout(tx, bill["total"])
