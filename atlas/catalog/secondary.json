@@ -107,6 +107,12 @@
     "rule": "Native task outcome times the indicator that every delivered message met the numerical 25 / 100 limits. Blank without a delivered reply or independently scored task. No exception adjudication.",
     "version": "1"
   },
+  "reply.guideline_over": {
+    "proportion": false,
+    "rubric_hash": "4fe3651054fa8da1de6d27cf200638e8989b4ab1162dbb33e19f41704e230447",
+    "rule": "Total words over each delivery's 25 intermediate or 100 final word threshold. A reply below threshold never offsets an overrun. Blank without a delivery.",
+    "version": "1"
+  },
   "reply.intermediate": {
     "proportion": false,
     "rubric_hash": "bf67794d4ac2171ec1fa5c670a63ec3337582e0ef8a90d4f40591b673433b399",

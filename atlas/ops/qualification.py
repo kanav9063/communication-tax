@@ -87,6 +87,29 @@ def pilot_record(folder, replica, run, image):
         )
 
 
+def verify_style(row, style, pilots):
+    """Do not start a full block with an unresolved private instruction."""
+    if row["wave"] != "P2":
+        return
+    from comtax.optional_style import placeholder
+    from comtax.plan import prompt
+
+    for arm in ("simple-skill", "simple-skill-silent"):
+        require(
+            style and style.is_file() and not placeholder(prompt(arm, row["setting"])),
+            "Load the registered private instruction before a style block",
+        )
+    if row["setting"] == "published":
+        require(
+            any(
+                {"base", "simple-skill", "simple-skill-silent"}
+                <= {r["arm"] for r in pilots if (r["task"], r["repeat"]) == pair}
+                for pair in {(r["task"], r["repeat"]) for r in pilots}
+            ),
+            "Missing matched style pilot routes",
+        )
+
+
 def qualify(args, row):
     s, m = row["setting"], row["model"]
     group = ENVIRONMENTS[s]
@@ -116,6 +139,7 @@ def qualify(args, row):
         and len({r["run"] for r in rows}) == len(rows),
         "Pilot cohort",
     )
+    verify_style(row, getattr(args, "style", None), rows)
     pair = {(r["task"], r["repeat"]) for r in rows if r["arm"] == "base"}
     require(
         any((r["task"], r["repeat"]) in pair and r["arm"] != "base" for r in rows),

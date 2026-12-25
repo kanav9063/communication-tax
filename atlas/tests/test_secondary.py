@@ -39,7 +39,7 @@ def results(data):
 class DeliveryTests(TestCase):
     def test_registration(self):
         self.assertEqual(secondary.catalog(), read("secondary.json"))
-        self.assertEqual(len(secondary.RULES), 25)
+        self.assertEqual(len(secondary.RULES), 26)
 
     def test_blank_is_not_perfect_or_noncompliant(self):
         scores = results(delivery.describe(messages([])))
@@ -93,6 +93,19 @@ class DeliveryTests(TestCase):
             delivery.describe(seq)
         with self.assertRaises(ValueError):
             delivery.describe([*seq[:2], seq[-1]])
+
+    def test_guideline_overruns_do_not_cancel(self):
+        seq = messages(
+            [
+                (26, 26, "reply", "intermediate", False),
+                (3, 3, "reply", "intermediate", False),
+                (115, 103, "exit", "final", True),
+            ]
+        )
+        item = delivery.describe(seq)["reply.guideline_over"]
+        self.assertEqual(item["value"], 4)
+        self.assertEqual(item["evidence"], [2, 4, 6])
+        self.assertIsNone(delivery.describe(messages([]))["reply.guideline_over"]["value"])
 
     def test_screen(self):
         self.assertTrue(delivery.sentence_screen("Hello. How are you?"))

@@ -42,7 +42,14 @@ require(set(ANCHORS) == set(PREFERENCES), "Unrated goal")
 def rubric(goal):
     """Every arm in a comparison, including no rule, gets an identical test."""
     if goal in ("fidelity", "communication"):
-        return {**RUBRICS[goal], "dimension": goal}
+        specification = {**RUBRICS[goal], "dimension": goal}
+        if goal == "fidelity":
+            specification["instruction"] = (
+                "Compare the draft and delivery. Use exact excerpts from each. "
+                "Ignore politeness and length. Flag changed conditions, negations and numbers. "
+                "List numbering alone is not a material fact."
+            )
+        return specification
     spec = PREFERENCES[goal]
     key = "hinglish" if goal == "hinglish" else None
     anchors = (

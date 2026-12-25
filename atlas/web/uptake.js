@@ -27,6 +27,26 @@ export const signalLabel=mode=>({
   devanagari:'Devanagari letters',format:'Format screen'
 })[mode]||'Review needed';
 
+/** Bounds for the study question "solved and delivered every reply within the cap".
+ * Known task losses and known overruns are disjoint from a joint pass even when
+ * its other component is unknown. An empty dialogue cannot show compliance.
+ * Pending, missing and incomplete trials may still change either way.
+ */
+export function coverage(rows,mode,planned){
+  if(!numeric(mode) || planned===null)return null;
+  if(!Number.isInteger(planned)||planned<=0||rows.length>planned)throw Error('Assignment count');
+  let pass=0,miss=0,silent=0;
+  for(const v of rows){
+    if(v.status!=='complete')continue;
+    const limit=criterion(v,mode);
+    if(!v.messages)silent++;
+    else if(limit===0||v.outcome===0)miss++;
+    else if(limit===1&&v.outcome===1)pass++;
+  }
+  const open=planned-pass-miss-silent;
+  return {planned,pass,miss,silent,open,low:pass/planned,high:(pass+open)/planned};
+}
+
 export function observed(rows,mode){
   const complete=rows.filter(v=>v.status==='complete');
   const graded=complete.filter(v=>Number.isFinite(v.outcome));
@@ -47,7 +67,10 @@ export function observed(rows,mode){
     words:mean(spoke,v=>v.words/v.messages),total:mean(complete,v=>v.words),
     turns:mean(complete,v=>v.messages),
     first:mean(spoke,v=>v.diagnostics?.['reply.first_words']),
-    repaired:mean(spoke,v=>v.diagnostics?.['reply.repaired_cap'])
+    repaired:mean(spoke,v=>v.diagnostics?.['reply.repaired_cap']),
+    over:mean(spoke,v=>v.diagnostics?.[mode==='ten'?'reply.ten_over':'reply.guideline_over']),
+    changed:mean(spoke,v=>v.diagnostics?.['reply.changed']),
+    shortened:mean(spoke,v=>v.diagnostics?.['reply.shortened'])
   };
 }
 

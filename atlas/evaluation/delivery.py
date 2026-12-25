@@ -12,6 +12,7 @@ RULES = {
     "reply.max_words": "Maximum delivered words in a reply. Blank without a reply. Count whitespace-delimited words.",
     "reply.first_words": "Words in the first delivered reply. Excludes the benchmark's scripted greeting. Blank without a reply.",
     "reply.ten_over": "Total excess words across delivered messages above ten per message. Shorter messages never cancel overages. Blank without a delivery.",
+    "reply.guideline_over": "Total words over each delivery's 25 intermediate or 100 final word threshold. A reply below threshold never offsets an overrun. Blank without a delivery.",
     "reply.intermediate": "Number of delivered intermediate messages. In a conversation a message awaiting a reply counts as intermediate, including the last such message.",
     "reply.final": "Number of delivered final messages. Only a known exit or a message with no feedback channel can count as final.",
     "reply.format_screen": "Share of deliveries passing a plain-text screen with one to three estimated sentences. Abbreviations, code, lists, URLs and fragments require review. This is not a decision on voice suitability.",
@@ -104,6 +105,10 @@ def describe(events):
         "reply.max_words": score(max(lengths, default=None), ids),
         "reply.first_words": score(lengths[0] if ids else None, ids[:1]),
         "reply.ten_over": score(sum(max(n - 10, 0) for n in lengths) if ids else None, ids),
+        "reply.guideline_over": score(
+            sum(max(0, n - cap) for n, cap in zip(lengths, limits, strict=True)) if ids else None,
+            ids,
+        ),
         "reply.intermediate": score(limits.count(25), ids),
         "reply.final": score(limits.count(100), ids),
         "reply.format_screen": fraction(turns, lambda x: x[7]),

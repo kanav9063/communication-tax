@@ -1,6 +1,6 @@
 import {D,S,$,$$,api,inside,link,settings,settingsOpt,pick,picker,label,title,table,panelHead,details,esc,fmt,pc,signed,go,info,empty} from './shared.js';
 import {indexRows} from './paired.js';
-import {observed,contrast,signalLabel,targetOf} from './uptake.js';
+import {observed,contrast,signalLabel,targetOf,coverage} from './uptake.js';
 
 const value=x=>Number.isFinite(x)?fmt(x):'—';
 const percent=x=>Number.isFinite(x)?pc(x):'—';
@@ -53,6 +53,45 @@ function pairedRow(c,ctx,pair){
   </tr>`;
 }
 
+function exposure(ctx,data,records){
+  const {lane,conditions,tasks,spec}=ctx;
+  const numeric=data[0].numeric, ten=spec.mode==='ten';
+  const counts=conditions.map((c,i)=>{
+    const a=data[i], p=lane==='study'?tasks.length*D.study.repeats:null;
+    const b=coverage([...records[i].values()],spec.mode,c.method==='conditional'?null:p);
+    return `<tr>
+      <th>${condition(c,ctx)}</th>
+      <td>${p===null?a.attempted:portion(a.attempted,p)}<small>${a.unresolved} incomplete</small></td>
+      <td>${a.graded}</td><td>${a.complete-a.spoke}</td><td>${value(a.first)}</td>
+      ${numeric?`<td>${value(a.over)}</td>`:''}
+      <td>${percent(a.changed)}</td><td>${percent(a.shortened)}</td>
+      ${ten?`<td>${percent(a.repaired)}</td>`:''}
+      ${p&&numeric?(b?`<td>${portion(b.pass,p)}<small>${b.open} still open</small></td><td>${percent(b.low)} – ${percent(b.high)}</td>`:'<td>—</td><td>—</td>'):''}
+    </tr>`;
+  }).join('');
+  return `<section class="panel">
+    ${panelHead('How often did the editor help?', 'Read each change against the draft that the solver actually wrote. A shorter edit can still lose information.')}
+    ${table(['Condition',lane==='study'?'Seen / planned':'Seen','Graded','No reply','First reply',...(numeric?['Over limit']:[]),'Changed','Shortened',...(ten?['Brought to ≤10']:[]),...(lane==='study'&&numeric?['Both / planned','Possible range']:[])],counts,'goal-checks')}
+    <div class="pad explain">
+      <p>Seen counts distinct task and repeat pairs with a record. Graded counts task outcomes. No reply counts completed runs with zero deliveries. First reply is its average word count. ${numeric?'Over limit sums only excess words within each conversation, then averages conversations with replies.':''}</p>
+      <p>Changed and Shortened compare edits with their own drafts. ${ten?'Brought to ≤10 uses only drafts that exceeded ten words.':''} We average within a chat first. A dash means there was no applicable grade.</p>
+      ${lane==='study'&&numeric?'<p>Both / planned counts confirmed joint passes over all planned trials. The range lets every open case fail or pass. It includes missing trials and is separate from sampling uncertainty. A known task loss, a known overrun or a completed run without a message cannot be a joint pass. Final-only edits have no independent outcome.</p>':''}
+    </div>
+  </section>`;
+}
+function editorContrast(ctx,records,direct){
+  const silent=ctx.conditions.findIndex(c=>c.arm===ctx.target+'-silent');
+  if(silent<0||direct<0)return '';
+  const p=contrast(records[direct],records[silent],ctx.spec.mode);
+  if(!p.pairs)return '';
+  const conditional=ctx.conditions[silent].method==='conditional';
+  const pairTable=pairedRow(ctx.conditions[silent],ctx,p);
+  return `<section class="panel">
+    ${panelHead('What changes if the editor gets the instruction?', 'Silent editor minus direct prompting on the same task, solver and repeat. A negative word count means a shorter reply.')}
+    ${table(['Condition','Pairs','Words / reply','Words / chat',observed([],ctx.spec.mode).numeric?'Length target':'Style grade','Task success','Both'],pairTable,'goal-direct')}
+    <div class="pad explain"><p>${conditional?'This editor only rewrites a final answer. The original task result belongs to the source run.':'Task success includes every graded pair, even when one or both runs missed the communication goal. Future user responses can differ between conditions.'}</p></div>
+  </section>`;
+}
 function display(ctx,records){
   const {conditions,spec,m,s,lane,target}=ctx;
   const data=records.map(rows=>observed([...rows.values()],spec.mode));
@@ -91,7 +130,9 @@ function display(ctx,records){
     <div class="pad explain"><p>Average words per reply within each chat, then average chats. Total words and turn counts include completed chats with zero deliveries. Length differences use the same pairs on both sides. The task column includes cases where the instruction was missed.</p>
     ${details('How to read the controls','<p>For no rule and sham announcements, the length criterion is a common yardstick. They have no obligation to meet it. A solver can meet a limit by coincidence. Compare against no rule before crediting the instruction.</p><p>These are simulated interactions. Customer responses, episode duration and opportunities to write can all change. Comparing only compliant runs would select different cases in each condition.</p>')}
     </div>
-   </section>`;
+   </section>
+   ${editorContrast(ctx,records,directed)}
+   ${exposure(ctx,data,records)}`;
 }
 
 let serial=0;

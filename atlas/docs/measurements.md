@@ -70,3 +70,19 @@ The [SQL calibration](../evaluation/clarification.py) varies a question inside o
 5. On a fixed sample covering both successes and failures, collect two independent human ratings before relying on a model judge. Include bilingual review for all three language conditions. Report raw agreement, ordinal weighted agreement, disagreement by length and condition, missed opportunities and human adjudication. Freeze the judge version and rubric before a held-out comparison. If model and human ratings disagree materially, report the human subset and label automatic ratings exploratory.
 
 A review queue is not a completed human evaluation. No transcript leaves the private grading workspace by default.
+
+## Replay a blind review
+
+Start with the isolated grading copies from `ops.packets`. Freeze the task list before looking at answer quality. A private JSON file lists the full trial IDs with the same arms on each task and repeat. Export one solver, environment and rubric at a time. Include the baseline in every style comparison. For a preservation review include all editor routes.
+
+```sh
+python -m ops.ratings prepare "$private/graded/study" "$private/set" \
+  --goal communication --lane study --seed panel-a --runs "$private/assignments.json"
+python -m ops.ratings record "$private/graded/study" "$private/set" \
+  "$private/answers-a.json" "$private/reader-a" --reviewer human/a
+python -m ops.ratings agreement "$private/set" "$private/answers-a.json" "$private/answers-b.json"
+```
+
+Each authorized reader works only with the shuffled `reader.json` and `answer-template.json`. Keep the index private. Record an integer from 0 to 4, `judged`, a note and an exact excerpt for each reply. A fidelity ticket also asks for an exact source excerpt. Use JSON null for an unassessable reply with reason `no_opportunity`, `insufficient_context` or `language_uncertain`. For Hindi, Romanized Hindi and Hinglish, add `--bilingual` only for a language-capable reader. A model reviewer uses `judge/` and its version, never a human identity.
+
+The recorder reconstructs every ticket from the original evidence and checks all quotes before creating new files. Each corrected assessment needs a separate version. A missing reply or incomplete trial is listed in the private index and generates no fictitious rating. Compare the same tickets across reviewers. Agreement reports a five-by-five confusion table, null counts, exact agreement, mean absolute disagreement, pass agreement and linear weighted kappa. A constant rating can make kappa undefined. These are descriptive reviewer diagnostics. Assess uncertainty by task and keep the human validation sample separate from rubric development.

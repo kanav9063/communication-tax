@@ -1,8 +1,8 @@
 """Identify a specific incomplete model output without repairing or retrying it.
 
-Only a lossless, provider-reported, reasoning-only Gemma stop can satisfy this
-definition. The attempt stays a failure with no native score. A transport error,
-missing usage, safety stop or parser mismatch is not eligible.
+Only a verified Gemma stop or a fully accounted Neon thinking limit qualifies.
+The attempt stays a failure with no native score. A transport error, missing
+usage, safety stop or parser mismatch is not eligible.
 """
 
 from pathlib import Path
@@ -15,6 +15,68 @@ from ops.packets import check_job
 
 TOKEN_LIMIT = "provider-reasoning-only-token-limit/1"
 REASONING_ONLY = "provider-stop-without-text-or-action/1"
+
+
+THINKING_LIMIT = "provider-thinking-budget-without-action/1"
+
+
+def verify_thinking_limit(events):
+    """Check the native Gemini response before classifying a zero-delivery stop."""
+    require(
+        len(events) >= 4 and [v["kind"] for v in events[-3:]] == ["request", "response", "failure"],
+        "Unexpected terminal events",
+    )
+    req, res, failure = [e["payload"] for e in events[-3:]]
+    require(
+        req["call"] == res["call"] == failure["call"]
+        and req["role"] == res["role"] == failure["phase"]
+        and req["role"] in ("solver", "communicator")
+        and req["model"] == res["model"] == "gemini-4-neon"
+        and req["body"]["provider"] == "gemini",
+        "Broken Neon linkage",
+    )
+    require(
+        failure["message"] == "Provider stopped response: MAX_TOKENS"
+        and failure["code"] == "Incomplete"
+        and failure["retryable"] is False
+        and failure.get("http") is None
+        and not res["text"]
+        and not res["tools"],
+        "Different Neon stop",
+    )
+    cfg = req["body"]["payload"]["generationConfig"]
+    limit = cfg["maxOutputTokens"]
+    raw = res["raw"]
+    native = raw["usageMetadata"]
+    require(
+        type(limit) is int
+        and limit > 0
+        and native.get("candidatesTokenCount", 0) == 0
+        and limit
+        == native["thoughtsTokenCount"]
+        == res["usage"]["thinking"]
+        == res["usage"]["output"]
+        and native["promptTokenCount"] == res["usage"]["input"]
+        and native["totalTokenCount"] == native["promptTokenCount"] + limit,
+        "Neon usage mismatch",
+    )
+    [candidate] = raw["candidates"]
+    parts = candidate["content"]["parts"]
+    require(
+        candidate["finishReason"] == res["stop"] == "MAX_TOKENS"
+        and res["reasoning"]["status"] == "summary"
+        and res["reasoning"]["blocks"]
+        and parts
+        and all(
+            set(p) == {"text", "thought"}
+            and p["thought"] is True
+            and isinstance(p["text"], str)
+            and p["text"].strip()
+            for p in parts
+        ),
+        "Missing summary or usable output",
+    )
+    return THINKING_LIMIT
 
 
 def verify_stop(events):
@@ -83,7 +145,7 @@ def incident(folder):
     receipt = check_job(folder, "study")
     row = by_id(folder.name)
     require(
-        row["model"] == "gemma"
+        row["model"] in ("gemma", "neon")
         and receipt.get("worker_error") == "RuntimeError"
         and not receipt.get("grading_error"),
         "Unexpected worker error",
@@ -120,7 +182,9 @@ def incident(folder):
         return dict(
             run=run,
             head=tx[-1]["hash"],
-            classification=verify_stop(tx),
+            classification=(
+                verify_thinking_limit(tx) if row["model"] == "neon" else verify_stop(tx)
+            ),
             receipt=digest(receipt),
             requests=bill["total"]["requests"],
             partial_deliveries=sum(e["kind"] == "delivery" for e in tx),

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {criterion,observed,contrast,targetOf,signal} from './uptake.js';
+import {criterion,observed,coverage,contrast,targetOf,signal} from './uptake.js';
 
 const current={status:'complete',messages:2,words:19,shortReplies:1,within:0,outcome:1,diagnostics:{'guideline.episode':1,'guideline.message':1}};
 const silent={...current,messages:0,words:0,shortReplies:0,within:null};
@@ -33,6 +33,13 @@ assert.equal(stats.words,8.5);
 assert.equal(observed([failed,silent],'ten').proxy,null);
 assert.equal(observed([current],'review').joint,null);
 assert.equal(observed([current],'guideline').both,1);
+const pending={...retry,outcome:null};
+const bounds=coverage([silent,retry,current,failed,pending,caps,noGrade],'ten',8);
+assert.deepEqual(bounds,{planned:8,pass:1,miss:3,silent:1,open:3,low:1/8,high:4/8});
+assert.deepEqual(coverage([current],'guideline',1),{planned:1,pass:1,miss:0,silent:0,open:0,low:1,high:1});
+assert.equal(coverage([current],'review',1),null);
+assert.equal(coverage([retry],'ten',null),null);
+assert.throws(()=>coverage([current,silent],'ten',1));
 const left=new Map([[1,current],[2,silent],[3,caps],[4,failed],[5,current],[6,current]]);
 const right=new Map([[1,caps],[2,caps],[3,retry],[4,current],[5,noGrade],[7,current]]);
 const pair=contrast(left,right,'ten');

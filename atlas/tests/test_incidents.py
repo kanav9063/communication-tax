@@ -106,3 +106,73 @@ class IncidentTests(TestCase):
         self.assertTrue(copy[0]["tool"].startswith("malformed-tool/"))
         self.assertNotIn("<text", repr(copy))
         self.assertEqual(copy[2]["tool"], "valid")
+
+
+class ThinkingBudgetTests(TestCase):
+    @staticmethod
+    def history():
+        req = dict(
+            role="communicator",
+            model="gemini-4-neon",
+            call="c",
+            body={"provider": "gemini", "payload": {"generationConfig": {"maxOutputTokens": 20}}},
+        )
+        response = dict(
+            role=req["role"],
+            model=req["model"],
+            call="c",
+            stop="MAX_TOKENS",
+            text="",
+            tools=[],
+            reasoning=dict(status="summary", blocks=["Example"]),
+            usage=dict(input=7, output=20, thinking=20),
+            raw=dict(
+                usageMetadata=dict(promptTokenCount=7, totalTokenCount=27, thoughtsTokenCount=20),
+                candidates=[
+                    dict(
+                        content=dict(parts=[dict(text="Example", thought=True)]),
+                        finishReason="MAX_TOKENS",
+                    )
+                ],
+            ),
+        )
+        error = dict(
+            code="Incomplete",
+            message="Provider stopped response: MAX_TOKENS",
+            retryable=False,
+            http=None,
+            phase="communicator",
+            call="c",
+        )
+        return [
+            dict(kind=k, payload=p)
+            for k, p in [
+                ("start", {}),
+                ("request", req),
+                ("response", response),
+                ("failure", error),
+            ]
+        ]
+
+    def test_max_tokens(self):
+        from ops.incidents import THINKING_LIMIT, verify_thinking_limit
+
+        s = self.history()
+        self.assertEqual(verify_thinking_limit(s), THINKING_LIMIT)
+        for key, x in (
+            ("role", "different"),
+            ("stop", "OTHER"),
+            ("text", "Visible"),
+            ("tools", ["Tool"]),
+        ):
+            seq = deepcopy(s)
+            seq[-2]["payload"][key] = x
+            with self.assertRaises(ValueError):
+                verify_thinking_limit(seq)
+        s[-2]["payload"]["raw"]["candidates"][0]["content"]["parts"][0]["thought"] = False
+        with self.assertRaises(ValueError):
+            verify_thinking_limit(s)
+        s = self.history()
+        s[-2]["payload"]["raw"]["usageMetadata"]["thoughtsTokenCount"] = 19
+        with self.assertRaises(ValueError):
+            verify_thinking_limit(s)
