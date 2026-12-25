@@ -55,6 +55,61 @@ class WorkspaceTests(TestCase):
         with self.assertRaises(ValueError):
             verify_workspace_stop(tx, ROW)
 
+    def test_intervening_checkout_change_must_match_a_completed_command(self):
+        events = recorded()
+        args = {"command": "ls"}
+        tool = dict(id="B", name="run_shell", arguments=args)
+        for i in [2, 3]:
+            events[i]["payload"]["tools"].insert(0, deepcopy(tool))
+        files = dict(
+            available=True, tracked="a" * 64, tracked_dirty=False, new_paths="b" * 64, untracked=0
+        )
+        events[4:4] = [
+            dict(
+                kind="tool_call",
+                payload=dict(
+                    actor="solver",
+                    name="run_shell",
+                    tool_id="B",
+                    arguments=args,
+                    dispatched=deepcopy(args),
+                ),
+            ),
+            dict(
+                kind="diagnostic",
+                payload=dict(source="checkout_change", step=1, before=files, after=deepcopy(files)),
+            ),
+            dict(
+                kind="tool_result",
+                payload=dict(actor="solver", tool_id="B", name="run_shell", result="ok"),
+            ),
+        ]
+        self.assertEqual(verify_workspace_stop(events, ROW), UNFINISHED_COMMAND)
+        for index, change in [
+            (4, dict(tool_id="C")),
+            (4, dict(name="finish_work")),
+            (4, dict(dispatched={"command": "different"})),
+            (4, dict(actor="user")),
+            (5, dict(source="checkout_final")),
+            (5, dict(before={})),
+            (5, dict(step=-1)),
+            (6, dict(tool_id="C")),
+            (6, dict(actor="user")),
+        ]:
+            tx = deepcopy(events)
+            tx[index]["payload"].update(change)
+            with self.assertRaises(ValueError):
+                verify_workspace_stop(tx, ROW)
+        for i in (4, 6):
+            tx = deepcopy(events)
+            tx.pop(i)
+            with self.assertRaises(ValueError):
+                verify_workspace_stop(tx, ROW)
+        tx = deepcopy(events)
+        tx.insert(6, deepcopy(tx[5]))
+        with self.assertRaises(ValueError):
+            verify_workspace_stop(tx, ROW)
+
     def test_other_failure_is_never_classified(self):
         for i, k, v in [
             (1, "role", "user"),

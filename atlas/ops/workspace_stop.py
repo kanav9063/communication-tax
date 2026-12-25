@@ -1,5 +1,6 @@
 """Verify an unfinished offline shell dispatch without attributing a cause."""
 
+import re
 from datetime import datetime
 
 from comtax.plan import MODELS, require
@@ -8,6 +9,66 @@ UNFINISHED_COMMAND = "offline-workspace-unfinished/1"
 
 
 EARLY_DISPATCH_END = "offline-workspace-early-end/1"
+
+
+def _recorded_checkout(value):
+    """A fingerprint emitted by observe_checkout, without file contents."""
+    return (
+        isinstance(value, dict)
+        and value.get("available") is True
+        and set(value) == {"available", "tracked", "tracked_dirty", "new_paths", "untracked"}
+        and all(
+            isinstance(value[k], str) and re.fullmatch("[a-f0-9]{64}", value[k])
+            for k in ("tracked", "new_paths")
+        )
+        and type(value["tracked_dirty"]) is bool
+        and type(value["untracked"]) is int
+        and value["untracked"] >= 0
+    )
+
+
+def _completed_commands(prefix, tools, stopped):
+    """Account for each command before the interrupted dispatch, in order."""
+    ids = [item["id"] for item in tools]
+    require(len(ids) == len(set(ids)) and stopped in ids, "Unexpected batch identifiers")
+    pos = 0
+    for tool in tools[: ids.index(stopped)]:
+        require(pos < len(prefix) and prefix[pos]["kind"] == "tool_call", "Missing earlier command")
+        call = prefix[pos]["payload"]
+        require(call["tool_id"] == tool["id"], "Earlier command out of order")
+        pos += 1
+        snapshot = pos < len(prefix) and prefix[pos]["kind"] == "diagnostic"
+        if snapshot:
+            diagnostic = prefix[pos]["payload"]
+            require(
+                tool["name"] == "run_shell"
+                and call.get("actor") == "solver"
+                and call.get("name") == tool["name"]
+                and call.get("dispatched") == call.get("arguments") == tool["arguments"]
+                and set(diagnostic) == {"source", "step", "before", "after"}
+                and diagnostic["source"] == "checkout_change"
+                and type(diagnostic["step"]) is int
+                and diagnostic["step"] >= 0
+                and _recorded_checkout(diagnostic["before"])
+                and _recorded_checkout(diagnostic["after"]),
+                "Invalid intervening checkout fingerprint",
+            )
+            pos += 1
+        require(
+            pos < len(prefix) and prefix[pos]["kind"] == "tool_result",
+            "Missing earlier tool result",
+        )
+        result = prefix[pos]["payload"]
+        require(result["tool_id"] == tool["id"], "Mismatched earlier result")
+        if snapshot:
+            require(
+                result.get("actor") == "solver"
+                and result.get("name") == tool["name"]
+                and "result" in result,
+                "Unverified previous shell result",
+            )
+        pos += 1
+    require(pos == len(prefix), "Extra events before the unfinished dispatch")
 
 
 def verify_workspace_stop(events, row, *, early=False):
@@ -70,13 +131,7 @@ def verify_workspace_stop(events, row, *, early=False):
         == [dict(id=call["tool_id"], name="run_shell", arguments=call["arguments"])],
         "Different requested tool",
     )
-    require(
-        all(
-            e["kind"] in ("tool_call", "tool_result") and e["payload"]["tool_id"] != call["tool_id"]
-            for e in events[idx + 1 : -2]
-        ),
-        "Reused tool identifier or new action",
-    )
+    _completed_commands(events[idx + 1 : -2], res["tools"], call["tool_id"])
     return EARLY_DISPATCH_END if early else UNFINISHED_COMMAND
 
 
