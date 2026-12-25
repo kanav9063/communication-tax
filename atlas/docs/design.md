@@ -2,6 +2,8 @@
 
 A customer can see the phone. The solver can see the account. Neither can repair the problem alone. Consider a solver that asks the customer to run a test. Shortening its question might change what the customer reports next. Telling the solver to be brief could also change whether it asks for that test at all. The design separates those possibilities.
 
+Compare the assignment, [actual communication](measurements.md), the actions taken and the task outcome separately. A model that has the same task score under two instructions may have followed both, one or neither.
+
 ## Follow one turn
 
 1. Start with the native system instructions, tools, task and user state. Keep the task ID, solver, simulator and repeat fixed within a comparison. Start each independent attempt from a fresh environment.
@@ -28,7 +30,7 @@ Silent, Told, Sham Told and No rule form a two-by-two comparison on published Te
 
 Read the [exact prompt catalog](../catalog/prompts.json). A reminder attaches to a temporary copy of the most recent user message. Only the current request sees that addition. For non-customer-service environments the editor role label changes to “assistant to a user.” The per-cell prompt hash includes this substitution.
 
-- **Six core targets.** Literal “Be concise.”, the unnumbered Minimize instruction, a 25/100 guideline, Caveman, a bare ten-word instruction and Cap10. Cap10 also restricts lists and explanations and adds a reminder. Use Bare to separate a numeric target from this bundle. The 25/100 wording is a distinct guideline. Determine intermediate versus final before sending each message. Only explicit exit text is final in a feedback setting.
+- **Five active core targets.** The unnumbered Minimize instruction, a 25/100 guideline, Caveman, a bare ten-word instruction and Cap10. Cap10 also restricts lists and explanations and adds a reminder. Use Bare to separate a numeric target from this bundle. The 25/100 wording is a distinct guideline. Determine intermediate versus final before sending each message. Only explicit exit text is final in a feedback setting.
 - **Fourteen additional targets.** Detail, Hindi, Romanized Hindi, Hinglish, technical and plain-language replies, a longer plain-language skill, neutral and confident tone, student and manager audiences, channel-neutral text, voice and messaging style. These change the text instructions. The voice condition has no audio interface. Script and language are separate variables.
 - **Every target has a Silent counterpart.** In an autonomous setting, derive that edit once from the exact same completed baseline for the task, solver and repeat. The parent ID and sealed hash travel with it. With no final text, the edit is inapplicable. There is no new task score. Direct conditions still require separate solves.
 
@@ -50,7 +52,7 @@ The two core solvers are Gemma 4 26B and Haiku 5.5. Four additional solvers test
 ## Analysis before reading outcomes
 
 - Compare task success, delivery and their joint rate on the same conditions. Report arm denominators, missing tasks, non-eligible turns and unresolved attempts separately. Native grades have benchmark-specific meanings.
-- The principal checks are Direct versus No rule, Silent versus Direct, and the notice contrasts above. Report all six core targets. Use the additional preferences as transfer checks. Separate the two manuals, CAR splits, user access and models rather than pooling their raw outcomes.
+- The principal checks are Direct versus No rule, Silent versus Direct, and the notice contrasts above. Report all five active core targets. Keep the post-start [enrollment amendment](../catalog/checks/enrollment.json) and already-collected results for the original literal prompt separate. Use the additional preferences as transfer checks. Separate the two manuals, CAR splits, user access and models rather than pooling their raw outcomes.
 - Pair within task and repeat. Average repeat differences within a task, then give each complete task equal weight. Bootstrap tasks with replacement 10,000 times using seed 20261225 for the 95% percentile interval. The unit is the task. A repeat is another draw on the same problem. Report incomplete pairs alongside the estimate. See [Python](../comtax/analysis.py) and [browser](../web/paired.js).
 - A reduction in checks is evidence of an action change. To attribute a failed task to that action, hold the conversation fixed, test the decision again and intervene on the action or information. A transcript or a lower count alone cannot establish the cause.
 - Score quality separately. A shorter reply can omit a crucial instruction or be harder to understand. Human utility requires a human study. These environments use simulated participants.

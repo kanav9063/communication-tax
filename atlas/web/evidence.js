@@ -1,4 +1,4 @@
-import {D,S,P,$,$$,sum,esc,fmt,count,pc,inside,link,control,table,empty,badge,stat,panelHead,details,picker,search,paginate,
+import {D,S,P,retired,$,$$,sum,esc,fmt,count,pc,inside,link,control,table,empty,badge,stat,panelHead,details,picker,search,paginate,
   pick,title,live,rec,api,replace,modal,info,saveJSON,csv,settingsOpt,modelOpt,promptsOpt,arms,settings,models,cells,settingName,
   goal,label,external,short,toast,clip,go,params,meter,signed,tally} from './shared.js';
 
@@ -47,7 +47,7 @@ export async function trace(lane,id){
 }
 export function traces(q){
   const lane=q.lane==='pilot'?'pilot':q.lane==='example'?'example':'study';
-  const total=tally(lane);
+  const total=tally(lane,true);
   const records=Object.entries(live.records).filter(([k])=>k.startsWith(lane+'/')).sort((a,b)=>b[1].stamp.localeCompare(a[1].stamp));
   const c=pick(q,'id',D.examples,'published.gemma.cap10-silent');
   const m=pick(q,'view',viewer,'all');
@@ -57,10 +57,10 @@ export function traces(q){
       <div class="filters">${picker('id','Example',Object.keys(D.examples).map(id=>[id,settingName(cells[id].setting)+' · '+arms[cells[id].arm].title]),c)}
         ${picker('view','Event view',Object.entries(viewer),m)}</div>${eventList(D.examples[c],m)}</section>`:
       `<div class="stats">${stat('Sealed attempts',live.ready?total.attempts:'—')+stat('Completed',live.ready?total.done:'—')+stat('Unresolved',live.ready?total.unresolved:'—')+stat('With flags',live.ready?total.flagged:'—')}</div>
-    <section class="panel">${panelHead(lane==='pilot'?'Pilot receipts':'Study receipts','Open a row, then select a repeat. A flag identifies an item for inspection.')}
+    <section class="panel">${panelHead(lane==='pilot'?'Pilot receipts':'Study receipts','Includes retired conditions for audit. Open a row, then select a repeat. A flag identifies an item for inspection.')}
      ${records.length?table(['Condition','Completed','With flags','Unresolved','Last update'],records.map(([id,v])=>{
        const k=id.split('/')[1],c=cells[k],url=inside('cell',{id:k,lane});
-       return `<tr class="selectable" data-href="${url}"><th>${link(url,arms[c.arm].title,'text-link')}<small>${settingName(c.setting)} · ${models[c.model].name}</small></th><td>${v.done}</td><td>${v.flagged}</td><td>${v.unresolved}</td><td>${esc(new Date(v.stamp).toLocaleString())}</td></tr>`;
+       return `<tr class="selectable" data-href="${url}"><th>${link(url,(retired.has(c.arm)?'Retired · ':'')+arms[c.arm].title,'text-link')}<small>${settingName(c.setting)} · ${models[c.model].name}</small></th><td>${v.done}</td><td>${v.flagged}</td><td>${v.unresolved}</td><td>${esc(new Date(v.stamp).toLocaleString())}</td></tr>`;
      }).join(''),'data-list'):empty(live.ready?'No '+lane+' receipts yet':'Private records unavailable',live.ready?'The matrix shows planned work. You can inspect the recording format with a scripted example.':'The plan remains accessible. Try a refresh.')}
      <div class="panel-foot">${link('#traces?lane=example','View scripted trace','text-link')}${link('#matrix','View matrix','text-link')}</div>
      </section>`}

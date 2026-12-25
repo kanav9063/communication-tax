@@ -1,6 +1,6 @@
 """Check closed worker copies and export compact, text-free packets for the private Site.
 
-Read these from an independently verified backup. Keep optional pilot backfills in
+Read these from an independently verified backup. Keep optional diagnostic backfills in
 a stable, private grading folder so running this command twice preserves score IDs.
 The original database never gets opened for writing. Failed attempts stay visible.
 """
@@ -8,6 +8,7 @@ The original database never gets opened for writing. Failed attempts stay visibl
 import argparse
 import json
 import os
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -17,6 +18,48 @@ from comtax.custody import inventory
 from comtax.ledger import Ledger, digest, wire
 from comtax.plan import by_id, require
 from comtax.site import SCHEMA, plan_hash, private_write, sample
+from evaluation.secondary import attach as secondary
+
+
+class SealedJournal(Ledger):
+    """Verify a closed trace once for this file handle during sidecar scoring.
+
+    A grade appends to the scores table only. The original attempt and its events
+    are immutable. Reopen for final export and verify the chain again. Never use
+    this view with a running worker.
+    """
+
+    def __enter__(self):
+        self._verified = {}
+        return self
+
+    def trace(self, aid):
+        if aid not in self._verified:
+            rows = super().trace(aid)
+            require(rows[-1]["kind"] in ("finish", "failure", "aborted"), "Unsealed attempt")
+            self._verified[aid] = rows
+        return self._verified[aid]
+
+    def _event(self, *args, **kwargs):
+        raise PermissionError("Scoring copies cannot record new trace events")
+
+
+def safe_labels(row):
+    """Unparseable generated tool identifiers can contain arbitrary model text.
+
+    Keep the original in the ledger and a stable pseudonym in the closed Site
+    projection. Never change an event ID, dispatch, measured status or grade.
+    """
+    for entry in row["events"]:
+        if "tool" in entry:
+            name = entry["tool"]
+            if (
+                not isinstance(name, str)
+                or ".." in name
+                or not re.fullmatch(r"[a-zA-Z0-9_./:-]{1,96}", name)
+            ):
+                entry["tool"] = "malformed-tool/" + digest(name)
+    return row
 
 
 def check_job(folder, lane):
@@ -28,26 +71,27 @@ def check_job(folder, lane):
     return receipt
 
 
-def pilot_copy(source, path):
-    """Add newer behavior scores to an isolated copy of an earlier pilot."""
+def scoring_copy(source, path):
+    """Add newer grades to an isolated copy, preserving the original evidence."""
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     if not path.exists():
         source.backup(path)
-    with Ledger(path) as working:
-        require(working.attempts() == source.attempts(), "Pilot changed")
+    with SealedJournal(path) as working:
+        require(working.attempts() == source.attempts(), "Attempt identity changed")
         for aid, *_ in source.attempts():
-            require(working.trace(aid) == source.trace(aid), "Different pilot history")
+            require(working.trace(aid) == source.trace(aid), "Different attempt history")
             saved = {s["id"] for s in working.scores(aid)}
-            require(all(s["id"] in saved for s in source.scores(aid)), "Pilot score lost")
+            require(all(s["id"] in saved for s in source.scores(aid)), "Original score lost")
             scoring.attach(working, aid)
             activity.attach(working, aid)
             behavior(working, aid)
+            secondary(working, aid)
 
 
 def checked_rows(folder, lane, backfills=None):
     receipt = check_job(folder, lane)
     src = folder / "copy.sqlite"
-    with Ledger(src, read_only=True) as source:
+    with SealedJournal(src, read_only=True) as source:
         source.db.execute("BEGIN")
         record = inventory(source, validate=False)
         attempts = source.attempts()
@@ -58,14 +102,23 @@ def checked_rows(folder, lane, backfills=None):
             return []
         for _, mode, run, _ in attempts:
             require(mode == lane and run == folder.name, "Unexpected job in database")
-        if lane == "pilot" and backfills and receipt.get("audit", {}).get("status") == "complete":
-            src = backfills / (folder.name + ".sqlite")
-            pilot_copy(source, src)
-    with Ledger(src, read_only=True) as log:
+        if backfills and receipt.get("audit", {}).get("status") == "complete":
+            if lane == "study":
+                # Verify original grades on the immutable backup before any work copy.
+                for aid, *_ in attempts:
+                    scoring.attach(source, aid)
+                    activity.attach(source, aid)
+                    behavior(source, aid)
+                    require(
+                        len(source.scores(aid)) == receipt["score_count"], "Original score count"
+                    )
+            src = backfills / lane / (folder.name + ".sqlite")
+            scoring_copy(source, src)
+    with SealedJournal(src, read_only=True) as log:
         log.db.execute("BEGIN")
         results = []
         for aid, _, run, _ in attempts:
-            row = sample(log, aid)
+            row = safe_labels(sample(log, aid))
             require(row["run"] == run, "Run changed")
             if row["status"] == "complete" and lane == "study":
                 require(
@@ -76,6 +129,8 @@ def checked_rows(folder, lane, backfills=None):
                 scoring.attach(log, aid)
                 activity.attach(log, aid)
                 behavior(log, aid)
+            if backfills and row["status"] == "complete":
+                secondary(log, aid)
             results.append(row)
         proof = receipt.get("audit", {})
         if proof.get("head"):
@@ -125,9 +180,10 @@ def main():
     p.add_argument("lane", choices=["pilot", "study"])
     p.add_argument("source", type=Path, help="Private backup with one subfolder per trial")
     p.add_argument("output", type=Path, help="New empty path outside the repository")
-    p.add_argument("--backfills", type=Path, help="Persistent private scoring copies for pilots")
+    p.add_argument(
+        "--backfills", type=Path, help="Stable private scoring copies, separated by lane"
+    )
     a = p.parse_args()
-    require(a.lane == "pilot" or a.backfills is None, "Only pilots accept a backfill directory")
     folders = [v.parent for v in a.source.glob("*/receipt.json")]
     print(json.dumps(export(folders, a.lane, a.output, backfills=a.backfills)))
 

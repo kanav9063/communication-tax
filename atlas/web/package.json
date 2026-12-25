@@ -1,1 +1,1 @@
-{"private":true,"type":"module","scripts":{"build":"node build.mjs","test":"node test-server.mjs"}}
+{"private":true,"type":"module","scripts":{"build":"node build.mjs","test":"node test-uptake.mjs && node test-server.mjs"}}

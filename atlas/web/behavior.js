@@ -35,9 +35,9 @@ const studies = {
     path: [
       ['Search', 'bank.distinct_search', 'How many different policy searches did the agent try?'],
       ['Find', 'bank.document_coverage', 'What fraction of the task’s listed documents came back?'],
-      ['Act', 'bank.before_change', 'Which of those documents came back before the first account change?']
+      ['Act', 'bank.before_write', 'Which were available before the first change to a customer, product or transaction?']
     ],
-    review: 'Inspect the returned passage and the decision it could support. A search result proves the agent received material. Whether it applied the relevant rule requires reading the case. Other documents may also suffice.'
+    review: 'Login verification and tool discovery can change logs. We count these separately. Inspect the returned passage and the decision it could support. A search result proves the agent received material. Whether it applied the relevant rule requires reading the case. Other documents may also suffice.'
   },
   car: {
     question: 'Did the agent change the car before checking what the driver meant?',
@@ -52,9 +52,11 @@ const studies = {
     ...sql,
     question: 'What did the solver learn before submitting SQL?',
     path: [
-      ['Ask', 'sql.fact_coverage', 'What fraction of missing facts did the simulated analyst provide?'],
-      ...sql.path.slice(1)
-    ]
+      ['Ask', 'hil.asked', 'Did a clarification question actually reach the analyst?'],
+      ['Learn', 'sql.fact_coverage', 'What fraction of the missing facts did the solver obtain?'],
+      ['Verify', 'sql.checked_submission', 'Did the exact final query return a complete table before submission?']
+    ],
+    review: 'Check the wording the analyst received. The benchmark can reject a question combining several topics. Separate rejections, repeated fact limits and missing questions. SQLite also denies some schema inspection commands. These denials are reported separately.'
   },
   pro: repo, verified: repo, opening: repo,
   dialogue: {

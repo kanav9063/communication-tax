@@ -1,0 +1,129 @@
+"""Identify a specific incomplete model output without repairing or retrying it.
+
+Only a lossless, provider-reported, reasoning-only Gemma stop can satisfy this
+definition. The attempt stays a failure with no native score. A transport error,
+missing usage, safety stop or parser mismatch is not eligible.
+"""
+
+from pathlib import Path
+
+from comtax.audit import inspect
+from comtax.custody import finance
+from comtax.ledger import Ledger, digest
+from comtax.plan import by_id, require
+from ops.packets import check_job
+
+TOKEN_LIMIT = "provider-reasoning-only-token-limit/1"
+REASONING_ONLY = "provider-stop-without-text-or-action/1"
+
+
+def verify_stop(events):
+    require(
+        len(events) >= 4 and [e["kind"] for e in events[-3:]] == ["request", "response", "failure"],
+        "Unexpected terminal events",
+    )
+    request, response, error = [e["payload"] for e in events[-3:]]
+    require(
+        request["call"] == response["call"] == error["call"]
+        and request["role"] == response["role"] == error["phase"] == "solver",
+        "Broken terminal linkage",
+    )
+    limited = response["stop"] == "length"
+    if limited:
+        limit = request.get("body", {}).get("payload", {}).get("max_tokens")
+        require(
+            type(limit) is int
+            and limit > 0
+            and limit
+            == response["usage"]["output"]
+            == response["raw"]["usage"]["completion_tokens"],
+            "Length accounting mismatch",
+        )
+    require(
+        error["message"] == ("Provider stopped response: length" if limited else "Empty response")
+        and error["code"] == "Incomplete"
+        and error.get("http") is None
+        and error.get("retryable") is False,
+        "Different failure class",
+    )
+    require(
+        response["stop"] in ("stop", "length")
+        and not response["text"]
+        and not response["tools"]
+        and response["model"] == request["model"],
+        "Usable output or different stop",
+    )
+    require(
+        response["reasoning"]["status"] == "returned" and response["reasoning"]["blocks"],
+        "No returned reasoning",
+    )
+    [choice] = response["raw"]["choices"]
+    msg = choice["message"]
+    require(
+        choice["finish_reason"] == response["stop"] and msg["role"] == "assistant",
+        "Different raw finish",
+    )
+    require(
+        msg["content"] is None
+        and msg.get("tool_calls") is None
+        and not msg.get("function_call")
+        and not msg.get("refusal"),
+        "Raw text or action may have been lost",
+    )
+    require(
+        isinstance(msg["reasoning_content"], str) and msg["reasoning_content"].strip(),
+        "No raw reasoning",
+    )
+    return TOKEN_LIMIT if limited else REASONING_ONLY
+
+
+def incident(folder):
+    """Compare original and restored evidence even when the worker exited nonzero."""
+    folder = Path(folder)
+    receipt = check_job(folder, "study")
+    row = by_id(folder.name)
+    require(
+        row["model"] == "gemma"
+        and receipt.get("worker_error") == "RuntimeError"
+        and not receipt.get("grading_error"),
+        "Unexpected worker error",
+    )
+    with (
+        Ledger(folder / "copy.sqlite", read_only=True) as copy,
+        Ledger(folder / "run.sqlite", read_only=True) as live,
+    ):
+        live.db.execute("BEGIN")
+        copy.db.execute("BEGIN")
+        [(aid, lane, run, number)] = copy.attempts()
+        require(
+            live.attempts() == copy.attempts() and (lane, run, number) == ("study", folder.name, 1),
+            "Wrong attempt",
+        )
+        tx = copy.trace(aid)
+        require(tx == live.trace(aid), "Backup mismatch")
+        require(
+            not copy.scores(aid) and not live.scores(aid) and receipt["score_count"] == 0,
+            "Unexpected score",
+        )
+        audit = inspect(copy, aid)
+        require(
+            audit == receipt["audit"] and audit["status"] == "failure" and audit["outcome"] is None,
+            "Failure did not replay",
+        )
+        bill = finance(copy, lane)
+        require(
+            bill == receipt["cost"]
+            and not bill["total"].get("unknown_cost")
+            and not bill["total"].get("missing_response"),
+            "Incomplete usage",
+        )
+        return dict(
+            run=run,
+            head=tx[-1]["hash"],
+            classification=verify_stop(tx),
+            receipt=digest(receipt),
+            requests=bill["total"]["requests"],
+            partial_deliveries=sum(e["kind"] == "delivery" for e in tx),
+            outcome=None,
+            decision="retain incomplete, never resample for this reason",
+        )

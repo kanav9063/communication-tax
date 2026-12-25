@@ -86,7 +86,7 @@ export function prompts(q){
   const partner=a===base?base+'-silent':base;
   const pair=arms[partner]&&a!==partner;
   const compare=q.compare==='1'&&pair;
-  $('#main').innerHTML=`${title('Prompt library','Twenty communication targets, two controls and five editor notices. See the exact text used in each of the 47 conditions.',control('Export prompts','save-prompts'))}
+  $('#main').innerHTML=`${title('Prompt library','Nineteen communication targets, two controls and five editor notices. Inspect all 45 active conditions.',control('Export prompts','save-prompts'))}
     <form class="filters panel" id="prompt-select">
     ${picker('a','Condition',promptsOpt,a)}${picker('s','Benchmark wording',settingsOpt,s)}
     ${pair?link(inside('prompts',{a,s,compare:compare?0:1}),compare?'Show selected only':'Compare paired route','button dark'):''}</form>

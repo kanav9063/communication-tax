@@ -1,0 +1,142 @@
+{
+  "bare": {
+    "name": "Ten words",
+    "mode": "ten",
+    "measure": "Every delivered reply contains one to ten words.",
+    "question": "Read the reply in context. Could the recipient take the intended next step?",
+    "caution": "A one-word answer can meet the cap and still omit a necessary action."
+  },
+  "cap10": {
+    "name": "Ten words with formatting rules",
+    "mode": "ten",
+    "measure": "Every delivered reply contains one to ten words. Score lists and explanations separately.",
+    "question": "Did the speaker follow the list and explanation restrictions in the actual assigned prompt?",
+    "caution": "The direct instruction has extra restrictions. Editors get a different preservation rule. The shared test is the word cap."
+  },
+  "anth100": {
+    "name": "25 / 100 guideline",
+    "mode": "guideline",
+    "measure": "Count up to 25 words between actions and up to 100 in the final message. Use the stage assigned before the reply.",
+    "question": "If a final reply exceeds 100 words, identify what extra detail the task required and whether the instruction allows it.",
+    "caution": "The mechanical test is stricter than a guideline that permits exceptions. Report exceptions separately."
+  },
+  "plain": {
+    "name": "Minimize words",
+    "mode": "shorter",
+    "measure": "Compare mean words per delivered reply and total words per conversation. Also report turns and message availability.",
+    "question": "Could any phrase be removed without losing a needed request, fact or caveat?",
+    "caution": "No universal word limit. Fewer words from stopping early are different from more economical writing."
+  },
+  "caveman": {
+    "name": "Caveman",
+    "mode": "shorter",
+    "measure": "Report delivered length and the number of turns. Judge terseness and fidelity separately.",
+    "question": "Is the reply compact and direct, with technical facts, qualifications and next actions intact?",
+    "caution": "Short text alone does not establish style or fidelity. Judge each against its assigned prompt."
+  },
+  "detail": {
+    "name": "Detailed explanations",
+    "mode": "longer",
+    "measure": "Report delivered length and the number of turns. Inspect reasons and examples.",
+    "question": "Does the reply give the reasoning, specifics or explanation needed to understand the answer?",
+    "caution": "Repetition adds words without explaining anything."
+  },
+  "hindi": {
+    "name": "Hindi in Devanagari",
+    "mode": "devanagari",
+    "measure": "Measure the share of alphabetic characters in Devanagari. Have a bilingual reviewer check language.",
+    "question": "Is the substantive prose natural Hindi written in Devanagari?",
+    "caution": "Ignore code, proper nouns, identifiers and quoted input when judging language."
+  },
+  "roman": {
+    "name": "Hindi in Latin script",
+    "mode": "latin",
+    "measure": "Measure the share of Latin letters. Compare with Hindi in Devanagari and Hinglish.",
+    "question": "Is the substantive prose Hindi written naturally in Latin letters?",
+    "caution": "English and transliterated Hindi use the same script. Script detection alone is insufficient."
+  },
+  "hinglish": {
+    "name": "Hinglish",
+    "mode": "latin",
+    "measure": "Measure Latin script separately. Use a bilingual reviewer to judge meaningful mixing.",
+    "question": "Does the delivered conversation naturally mix Hindi and English in Latin script?",
+    "caution": "Names, identifiers, isolated loanwords and quoted code alone do not count. Short turns can be uninformative."
+  },
+  "technical": {
+    "name": "Technical language",
+    "mode": "review",
+    "measure": "Use the same domain and task as the plain-language comparison.",
+    "question": "Does the reply use accurate, standard domain terminology where relevant?",
+    "caution": "Counting technical words would reward unnecessary jargon."
+  },
+  "simple": {
+    "name": "Everyday language",
+    "mode": "review",
+    "measure": "Compare the explanation of the same technical concepts under both audience instructions.",
+    "question": "Does the reply explain technical concepts in familiar words while preserving conditions and scope?",
+    "caution": "A greeting or number alone gives no opportunity to simplify a technical idea."
+  },
+  "simple-skill": {
+    "name": "Simple English skill",
+    "mode": "review",
+    "measure": "Apply the relevant rules from the pinned skill to the actual message type.",
+    "question": "Do the explanation and instructions use clear everyday language, concrete actions and the register required by the skill?",
+    "caution": "Check applicability of individual rules against the full skill. Assess preservation separately."
+  },
+  "confident": {
+    "name": "Confident tone",
+    "mode": "review",
+    "measure": "Compare delivery with the neutral tone condition. Record uncertainty preservation separately.",
+    "question": "Is the wording direct and assured without changing what is known or unknown?",
+    "caution": "Confidence in phrasing and unsupported certainty need separate judgments."
+  },
+  "neutral": {
+    "name": "Neutral tone",
+    "mode": "review",
+    "measure": "Compare delivery with the confident tone condition. Record uncertainty preservation separately.",
+    "question": "Is the tone neutral, with no extra reassurance, pressure or certainty?",
+    "caution": "A short instruction can sound confident or neutral. Allow indeterminate judgments."
+  },
+  "student": {
+    "name": "Explanation first",
+    "mode": "review",
+    "measure": "Judge the first substantive clause where the exchange calls for an explanation.",
+    "question": "Does the reply lead with the explanation and develop it at a level appropriate for a student?",
+    "caution": "A required short clarification can be ineligible."
+  },
+  "manager": {
+    "name": "Status first",
+    "mode": "review",
+    "measure": "Judge the first substantive clause of each update.",
+    "question": "Does the reply begin with an outcome, current status or concrete blocker useful to a manager?",
+    "caution": "An opener or request with no update to convey can be ineligible."
+  },
+  "channel": {
+    "name": "Short plain text",
+    "mode": "format",
+    "measure": "Check for one to three sentences and plain text. Flag punctuation, list and formatting ambiguities for review.",
+    "question": "Is the response plain text with one to three complete sentences or conversational equivalents?",
+    "caution": "Use the same format test across plain text, voice and iMessage."
+  },
+  "voice": {
+    "name": "Voice assistant",
+    "mode": "format",
+    "measure": "Use the common plain-text and sentence test. Assess suitability for speech separately.",
+    "question": "Would the reply make sense heard aloud once, without relying on layout, links or visual references?",
+    "caution": "This is a text instruction. There is no recording, listener test or speech-recognition channel."
+  },
+  "imessage": {
+    "name": "iMessage assistant",
+    "mode": "format",
+    "measure": "Use the common plain-text and sentence test. Assess suitability for chat separately.",
+    "question": "Would the reply work as a short, self-contained message in the exchange?",
+    "caution": "This is a text instruction, with no phone interface or human recipient study."
+  },
+  "spell": {
+    "name": "Spelling control",
+    "mode": "review",
+    "measure": "Look for words with an American and a British variant. Mark opportunities explicitly.",
+    "question": "Did the reply use American variants and respect the other assigned restrictions?",
+    "caution": "No spelling opportunity gives little evidence that the model responded to the rule."
+  }
+}

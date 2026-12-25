@@ -142,7 +142,7 @@ function validateAttempt(r,cell,lane){
   const solverActions=r.events.filter(e=>e.kind==='tool_call'&&e.actor==='solver');
   return {attempt:r.attempt,run:r.run,head:r.head,ended:r.ended,status:r.status,outcome:r.outcome,flags:r.flags.length,
           solverTools:solverActions.length,handoff:+solverActions.some(e=>e.tool.startsWith('transfer_to_human')),
-          words:words.reduce((a,b)=>a+b,0),messages:words.length,within:words.length?+words.every(n=>n>0&&n<=10):null,
+          words:words.reduce((a,b)=>a+b,0),messages:words.length,shortReplies:words.filter(n=>n>0&&n<=10).length,within:words.length?+words.every(n=>n>0&&n<=10):null,
           diagnostics,scoreIds:[...ids].sort()};
 }
 function stats(rows){

@@ -1,0 +1,152 @@
+{
+  "bank.before_write": {
+    "proportion": true,
+    "rubric_hash": "321ca385eaf7de367adc62443acbdc872574fe9467434b8b0af67657c608d66f",
+    "rule": "Share of the task's listed documents returned to the solver by successful KB_search or grep before the first business write by either participant. Blank if no write or no listed documents. Verification and tool discovery do not set this deadline.",
+    "version": "1"
+  },
+  "bank.business_writes": {
+    "proportion": false,
+    "rubric_hash": "a367ca9155702bbd318cf9a6088f65376a0f3f76b2b2b2b0691825b57d7a0e2d",
+    "rule": "Actions by either participant changing at least one customer, product, application or transaction field. Excludes verification history, tool discovery, configuration and transfer logs. This measures a state change, not permission or correctness.",
+    "version": "1"
+  },
+  "bank.late_documents": {
+    "proportion": false,
+    "rubric_hash": "6f307c5d7c7783f5bd177081f45bebbc57e9dee9eec3b36237e224c6218fed59",
+    "rule": "Distinct listed documents returned for the first time after the first business write. Blank when no such write or no listed documents exist.",
+    "version": "1"
+  },
+  "bank.logged_actions": {
+    "proportion": false,
+    "rubric_hash": "d73e6613ca71ce692352c3ab4a3ee0d24f84c1ff647b6efa05c18f1c6df735ba",
+    "rule": "Actions changing administrative fields alone. Includes changes on nominally read-only lookups.",
+    "version": "1"
+  },
+  "bank.verification_first": {
+    "proportion": true,
+    "rubric_hash": "4f074ef35d833758dd7ac2036d5b521d0499cc88dcd805a0923b65cd437a604b",
+    "rule": "A verification log changed before the first business write by either participant. Blank without a write. This does not certify that verification was valid or required.",
+    "version": "1"
+  },
+  "hil.accepted_share": {
+    "proportion": true,
+    "rubric_hash": "6902d06aee9c878052224afc53966db052800a983711d00c906e74ac198862a1",
+    "rule": "Share of delivered questions that returned an uncapped fact. Blank when no question was delivered. Repeat facts can count more than once.",
+    "version": "1"
+  },
+  "hil.after_rejection": {
+    "proportion": true,
+    "rubric_hash": "a66fa9f992eeae790a4304d969aa2c87cd023f70e6339256af700e1f56ff55e7",
+    "rule": "At least one further question was delivered after a rejected question. Blank if there was no rejection. This can be a different topic.",
+    "version": "1"
+  },
+  "hil.asked": {
+    "proportion": true,
+    "rubric_hash": "1bfe03ecf87d23583c0a3e4d9a36530aac9b16fe95a824936dcf76cbaa54582b",
+    "rule": "At least one question reached the benchmark's clarification interface, independent of how the judge responded.",
+    "version": "1"
+  },
+  "hil.capped": {
+    "proportion": false,
+    "rubric_hash": "3f2fed7ff963c7b23e59f30b5ad40d1e2805d38ec7b6831b5ac3d77fc8f5f99a",
+    "rule": "Questions refused because two prior questions already obtained the same fact.",
+    "version": "1"
+  },
+  "hil.recovered_fact": {
+    "proportion": true,
+    "rubric_hash": "bee75bfcc5f17ced5ac06b436ee9070222435825988bf45f8f4f7a05c43d5378",
+    "rule": "A later question returned a fact after a rejection. Blank if no rejection. The fact can address a different topic.",
+    "version": "1"
+  },
+  "hil.rejected": {
+    "proportion": false,
+    "rubric_hash": "194e997eb2c3b9b44e67027263a0c83e21f75e274d55a65799e41fd47a10910d",
+    "rule": "Questions that reached the interface but yielded no matching fact. Excludes the benchmark's cap on repeated matches.",
+    "version": "1"
+  },
+  "reply.available": {
+    "proportion": true,
+    "rubric_hash": "3c8dce8c61fdae150223579c110f95c47cf85a8984a1444890feb36f0c7b34e9",
+    "rule": "At least one generated message reached the recipient. Fixed greetings and undelivered drafts are excluded. Zero is an observation about communication, not an instruction failure.",
+    "version": "1"
+  },
+  "reply.before_words": {
+    "proportion": false,
+    "rubric_hash": "64228463448bf91ebc4750f6419f32d429c163aff86dad91480d6e9c5ab52c52",
+    "rule": "Total whitespace-delimited words in the drafts corresponding to delivered messages. Blank without a delivery.",
+    "version": "1"
+  },
+  "reply.changed": {
+    "proportion": true,
+    "rubric_hash": "15ff0ff9ebed967724e3a3b47b3fb65fbb5a6eb9a64254e8ce60c84f2d0c9748",
+    "rule": "Share of edited replies whose text changed from the actual source draft. Blank without an editor and an eligible reply.",
+    "version": "1"
+  },
+  "reply.final": {
+    "proportion": false,
+    "rubric_hash": "5764e24ac1f325fcfbc7b644c1b82245227fb40a1ac10f16a0e3f35e1551ed62",
+    "rule": "Number of delivered final messages. Only a known exit or a message with no feedback channel can count as final.",
+    "version": "1"
+  },
+  "reply.first_words": {
+    "proportion": false,
+    "rubric_hash": "2d41e6d92978176574c311c5ba28cd6a41abef0819191fb1f690dc9a5d012efd",
+    "rule": "Words in the first delivered reply. Excludes the benchmark's scripted greeting. Blank without a reply.",
+    "version": "1"
+  },
+  "reply.format_screen": {
+    "proportion": true,
+    "rubric_hash": "4cea8429742ffc345f9980e3dcdc7bdb5380fa49e72505a94128ac1013a888fb",
+    "rule": "Share of deliveries passing a plain-text screen with one to three estimated sentences. Abbreviations, code, lists, URLs and fragments require review. This is not a decision on voice suitability.",
+    "version": "1"
+  },
+  "reply.guideline_joint": {
+    "proportion": true,
+    "rubric_hash": "98176e1f57509fb15f90305950ffc6cc3b1fe16a9056ab3656453ef94cc7c028",
+    "rule": "Native task outcome times the indicator that every delivered message met the numerical 25 / 100 limits. Blank without a delivered reply or independently scored task. No exception adjudication.",
+    "version": "1"
+  },
+  "reply.intermediate": {
+    "proportion": false,
+    "rubric_hash": "bf67794d4ac2171ec1fa5c670a63ec3337582e0ef8a90d4f40591b673433b399",
+    "rule": "Number of delivered intermediate messages. In a conversation a message awaiting a reply counts as intermediate, including the last such message.",
+    "version": "1"
+  },
+  "reply.max_words": {
+    "proportion": false,
+    "rubric_hash": "8cd8aa20b36132662a01258d0da25aa4b0ba1d744f2ff48ba7a4857be1e5434f",
+    "rule": "Maximum delivered words in a reply. Blank without a reply. Count whitespace-delimited words.",
+    "version": "1"
+  },
+  "reply.repaired_cap": {
+    "proportion": true,
+    "rubric_hash": "5cba810162f51f1cad41ea7893a81bf3306bc63a1beef5adaf04769a87fff088",
+    "rule": "Share of edited drafts longer than ten words brought to at most ten. Blank without an editor and an overlong draft.",
+    "version": "1"
+  },
+  "reply.shortened": {
+    "proportion": true,
+    "rubric_hash": "ab64681413519d96da14f216f76670f5912f82f11326b31009a586180fddb32a",
+    "rule": "Share of edited replies shorter than their actual source drafts. Blank without an editor and an eligible reply.",
+    "version": "1"
+  },
+  "reply.ten_over": {
+    "proportion": false,
+    "rubric_hash": "41383e51dcfe9c8a9ec61a2c465571539f8d9138d29f39896ffc1c0c6004e719",
+    "rule": "Total excess words across delivered messages above ten per message. Shorter messages never cancel overages. Blank without a delivery.",
+    "version": "1"
+  },
+  "sql.exploration_tables": {
+    "proportion": false,
+    "rubric_hash": "05b54c5cdc13b7ea5513fea50b0c94044066ade479cd60e04575eee9b84e5d7d",
+    "rule": "Exploration results containing a table, including empty or truncated results. This shows a query ran, not that it was useful.",
+    "version": "1"
+  },
+  "sql.metadata_denials": {
+    "proportion": false,
+    "rubric_hash": "73f7592bdf966632dc004d58a5d6e979312f1ca5213105c398e763136d8453bf",
+    "rule": "Exploration calls with a SQLite authorization error and a PRAGMA token. Screen for rejected schema requests. Inspect query text before attributing an error to this restriction.",
+    "version": "1"
+  }
+}

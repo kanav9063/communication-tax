@@ -1,4 +1,4 @@
-import {D,S,P,$,$$,sum,esc,fmt,count,pc,inside,link,control,table,empty,badge,stat,panelHead,details,picker,search,paginate,
+import {D,S,P,retired,$,$$,sum,esc,fmt,count,pc,inside,link,control,table,empty,badge,stat,panelHead,details,picker,search,paginate,
   pick,title,live,rec,api,replace,modal,info,saveJSON,csv,settingsOpt,modelOpt,promptsOpt,arms,settings,models,cells,settingName,
   goal,label,external,short,toast,clip,go,params} from './shared.js';
 import {trace} from './evidence.js';
@@ -36,7 +36,7 @@ export function matrix(q){
     ${search('q','Search','Task, model or run ID',q.q)}
     ${link('#matrix','Clear','text-link')}</form>
     <div id="matrixBody"></div></div>
-    ${info('The full matrix includes <b>94,232 solver episodes</b> and <b>6,624 conditional edits</b>. In an autonomous task, a Silent editor can change the final message only. Those edits share the original outcome.')}
+    ${info('The active matrix includes <b>86,452 solver episodes</b> and <b>5,940 conditional edits</b>. In an autonomous task, a Silent editor can change the final message only. Those edits share the original outcome.')}
     <div class="vstack">${S.waves.map(w=>`<div class="rowdef"><strong>${esc(w.name)}</strong><span>${esc(w.descr)}</span></div>`).join('')}</div>`;
   const form=$('#matrixFilters');
   form.oninput=()=>{
@@ -129,6 +129,7 @@ export async function cell(q){
   const s=settings[c.setting],model=models[c.model],r=rec(id,lane),a=arms[c.arm];
   const exp=c.method==='conditional'?'This editor receives only the final message from the corresponding No rule run. No second solver runs. If the original has no final message, the edit is inapplicable.':s.feedback?'The interaction unfolds again in every condition. Customer responses can change when the submitted message changes.':'The solver starts with the task and has no follow-up user. No edit touches code or SQL.';
   $('#main').innerHTML=`<div class="buttons">${link(inside('matrix',{s:c.setting,m:c.model}),'All conditions for this model','text-link')}${badge(c.wave)}${badge(lane==='pilot'?'Pilot only':'Study')}</div>
+   ${retired.has(a.id)?info('Retired on December 25. Earlier attempts are retained outside the active study.','warn'):''}
    ${title(a.title,esc(model.name)+' · '+esc(settingName(c.setting)),link(inside('prompts',{a:c.arm,s:c.setting}),'See exact prompt'))}
    <div class="stats">${stat('Tasks',c.n,'Two repeats each')+stat('Planned',taskTotal(c),variant(c))+stat('Complete',live.ready||r?count(r?.done||0):'—',r?count(r.unresolved)+' unresolved':'Awaiting evidence')+stat('Mean task score',r?.scored?pc(r.successful,r.scored):'—',c.method==='solver'?'Complete solver episodes':'No independent grade')}</div>
    <div class="two-col">

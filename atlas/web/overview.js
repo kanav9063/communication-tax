@@ -43,7 +43,7 @@ function archive(){
 function workload(){
   const colors=['','jade','gold'];
   return `<section class="panel rail-panel">
-    ${panelHead('Run plan','Two repeats per task and condition.')}
+    ${panelHead('Run plan','Two repeats per task. The December 25 amendment retired the literal “Be concise” pair. Earlier attempts remain in Trace explorer.')}
     <div class="phasebar">${S.waves.map((w,i)=>`<i class="${colors[i]}" style="flex:${P[w.id+'_solver']+(P[w.id+'_conditional']||0)}"></i>`).join('')}</div>
     <div class="phases">${S.waves.map((w,i)=>`<a title="${esc(w.descr)}" href="${inside('matrix',{w:w.id})}"><i class="key ${colors[i]}"></i>${w.name}<b>${count(P[w.id+'_solver']+(P[w.id+'_conditional']||0))}</b></a>`).join('')}</div>
     <div class="divider"></div>
@@ -75,7 +75,7 @@ export function overview(q={}){
      <div class="vstack">${workload()}${archive()}</div>
    </div>
    <section class="overview-note">${panelHead('How did the work change?','Follow the evidence from the first check through to the final action.',link('#quality','Review readiness','button'))}
-     ${info('<b>Follow an action.</b> Did the solver call a tool it could use? Did the customer act? Was the repair verified? <a href="#behavior">Explore behavior by benchmark</a>')}
+     ${info('<a href="#goals">Check whether the instruction worked</a> alongside task success. <b>Follow an action.</b> Did the solver call a tool it could use? Did the customer act? Was the repair verified? <a href="#behavior">Explore behavior by benchmark</a>')}
    </section>`;
   $('#show-models').onchange=e=>$('.heat').dataset.show=e.target.value;
 }

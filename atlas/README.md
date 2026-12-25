@@ -4,7 +4,7 @@
 
 A support agent can ask the customer a question or inspect the account with a tool. A request for a shorter reply could change either choice. We vary who receives the writing instruction, record both sides of each conversation, and grade the task and the communication separately.
 
-[Design](docs/design.md) · [Evidence and review](docs/evidence.md) · [Environment checks](docs/environments.md) · [Worker protocol](docs/worker.md) · [Capacity](docs/capacity.md) · [Owner dashboard](https://comtax-experiment-atlas.kanav9063.chatgpt.site/)
+[Design](docs/design.md) · [Measuring instruction following](docs/measurements.md) · [Evidence and review](docs/evidence.md) · [Environment checks](docs/environments.md) · [Worker protocol](docs/worker.md) · [Capacity](docs/capacity.md) · [Owner dashboard](https://comtax-experiment-atlas.kanav9063.chatgpt.site/)
 
 ## Code map
 
@@ -16,14 +16,16 @@ A support agent can ask the customer a question or inspect the account with a to
 
 ## What this branch contains
 
-This is an evaluation plan, a testable implementation and a set of verification records. The plan covers **476 distinct problems** represented by **750 task–setting rows**. There are six solvers, two repeats and 570 combinations of setting, solver and instruction. The design deliberately varies model and prompt coverage by wave. The [registry](catalog/study.json) and [task list](catalog/matrix_tasks.csv) specify the denominator before scoring.
+This is an evaluation plan, a testable implementation and a set of verification records. The plan covers **476 distinct problems** represented by **750 task–setting rows**. The active plan contains six solver slots, two repeats and 522 combinations of setting, solver and instruction. Endpoint checks determine which slots can run. The design deliberately varies model and prompt coverage by wave. The [registry](catalog/study.json) and [task list](catalog/matrix_tasks.csv) specify the denominator before scoring.
 
 | Wave | Scope | Independent solves | Edits of an existing answer |
 |---|---|---:|---:|
-| P0 | Gemma and Haiku, ten settings, six writing targets and two baselines. Five extra notice controls on published Telecom. | 40,976 | 4,104 |
-| P1 | Four additional solvers on published Telecom | 17,248 | 0 |
+| P0 | Gemma and Haiku, ten settings, five writing targets and two baselines. Five extra notice controls on published Telecom. | 35,660 | 3,420 |
+| P1 | Four additional solvers on published Telecom | 14,784 | 0 |
 | P2 | Four settings, two solvers, fourteen additional writing targets | 36,008 | 2,520 |
-| **Planned** | **100,856 records** | **94,232** | **6,624** |
+| **Active plan** | **92,392 records** | **86,452** | **5,940** |
+
+On December 25, after collection began, the owner retired the literal “Be concise” instruction and the paired editor. The [dated amendment](catalog/checks/enrollment.json) excludes both across every task and model. The original 570 combinations and 100,856 identifiers remain immutable for audit. `python3 -m ops.intake` prints the amended counts. A slot in either plan is not a completed trial.
 
 A derived edit has no independent task grade. For example, rewriting the final explanation after a patch has been submitted cannot affect the tests. The full-size [offline rehearsal](catalog/checks/load.json) uses scripts, so its task grades must never be reported as model performance. The dashboard keeps historical data, fixtures, pilots and the v2 study separate.
 
@@ -50,8 +52,9 @@ The first case sends a 15-word scripted draft through the Silent route. The reci
 Use Node.js 22 or newer. The local preview keeps its data in process memory. It starts with the registered plan and scripted examples. Private records and hosting credentials are excluded from this branch.
 
 ```sh
-python3 -m comtax.site catalog web/data.json
+python3 -m ops.dashboard web/data.json
 node web/build.mjs
+node web/test-uptake.mjs
 node web/test-server.mjs
 node web/preview.mjs
 ```

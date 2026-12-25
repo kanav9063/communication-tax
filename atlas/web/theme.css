@@ -481,3 +481,23 @@ body:has(#detail[open]){overflow:hidden}
  .behavior-controls,.behavior-steps,.behavior-dict {grid-template-columns:1fr}
  .behavior-review,.behavior-summary {flex-direction:column;align-items:flex-start;gap:8px}
 }
+
+/* Preference goals and task outcomes use identical episode keys. */
+#goal-evidence{display:grid;gap:var(--gap);margin-top:var(--gap)}
+.test-plan h2{font-size:1.12rem;line-height:1.38;max-width:72ch}
+.goal-split{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;padding-top:13px;border-top:1px solid var(--line)}
+.goal-split p,.goal-highlight p{margin:4px 0 0;color:var(--muted);font-size:.88rem}
+.goal-highlight{display:flex;gap:20px;align-items:center;justify-content:space-between;padding:20px 24px;background:#e4f3ee;border-radius:12px}
+.goal-highlight strong{color:var(--teal);font-size:1.22rem;font-weight:660}
+.goal-highlight .button{flex-shrink:0}
+.goal-grid td,.goal-grid th{font-size:.82rem;white-space:nowrap;text-align:right;padding:11px 12px}
+.goal-grid th:first-child{text-align:left}
+.goal-grid tbody th{font-weight:650;background:white;position:sticky;left:0;box-shadow:1px 0 var(--line)}
+.goal-grid small{display:block;font-weight:400;color:var(--muted);font-size:.75rem}
+#goal-evidence .explain{font-size:.86rem;color:var(--muted);border-top:1px solid var(--line)}
+#goal-evidence .explain p{margin:0 0 6px}
+@media(max-width:720px){
+ .goal-split{grid-template-columns:1fr;gap:12px}
+ .goal-highlight{align-items:start;flex-direction:column;padding:16px;gap:12px}
+ .goal-grid th,.goal-grid td{padding:10px}
+}

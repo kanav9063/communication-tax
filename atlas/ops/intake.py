@@ -92,9 +92,20 @@ def remaining(root, rows, decision):
     """Only accept the exact prior set enumerated by a reviewed continuation."""
     require(decision.get("change") == digest(CHANGE), "Missing or stale enrollment change")
     require(all(active(r) for r in rows), "Retired prompt")
-    prior = prior_heads(root, rows)
+    exceptions = decision.get("incomplete", {})
+    require(
+        isinstance(exceptions, dict) and set(exceptions) <= {r["run"] for r in rows},
+        "Unregistered incident",
+    )
+    for run, expected in exceptions.items():
+        from ops.incidents import incident
+
+        proof = incident(Path(root) / "runs" / run)
+        frozen = json.loads((Path(root) / "incidents" / (run + ".json")).read_bytes())
+        require(proof == frozen and digest(proof) == expected, "Unverified incomplete result")
+    prior = prior_heads(root, [r for r in rows if r["run"] not in exceptions])
     require(prior == decision.get("completed", {}), "Different prior executions")
-    pending = [r for r in rows if r["run"] not in prior]
+    pending = [r for r in rows if r["run"] not in prior and r["run"] not in exceptions]
     require(pending, "This portion is already complete")
     return pending
 

@@ -6,14 +6,26 @@ import {modal} from './shared.js';
 const old=D.checks.legacy.arms;
 const measures={task:'Task success',ten:'Every reply ≤10 words',joint:'Task success and ≤10',words:'Mean words per reply',turns:'Number of replies',tools:'Solver tool calls',handoff:'Human handoff'};
 const additional={
+  'sql.metadata_denials':'Denied schema requests','sql.exploration_tables':'Explorations returning tables',
+  'hil.asked':'Any delivered clarification','hil.rejected':'Rejected questions','hil.capped':'Repeated fact limit reached',
+  'hil.accepted_share':'Questions yielding a fact','hil.after_rejection':'Asked again after rejection',
+  'hil.recovered_fact':'Obtained a fact after rejection',
+  'bank.before_write':'Listed coverage before first business change','bank.business_writes':'Actions changing business records',
+  'bank.verification_first':'Verification before first business change','bank.late_documents':'Listed documents found late',
+  'bank.logged_actions':'Changes to bookkeeping alone',
+  'reply.available':'Any delivered message','reply.first_words':'Words in first reply','reply.max_words':'Longest reply in words',
+  'reply.ten_over':'Total excess words over ten per reply','reply.intermediate':'Intermediate replies','reply.final':'Final replies',
+  'reply.format_screen':'Plain text and sentence screen','reply.before_words':'Total draft words',
+  'reply.changed':'Edited replies changed','reply.shortened':'Edited replies shortened','reply.repaired_cap':'Overlong drafts brought within ten',
+  'reply.guideline_joint':'Task passed and all replies within 25 / 100',
   'tau.cross_role':'Calls to customer-only tools','tau.unknown':'Calls to unlisted tools',
   'tau.solver_errors':'Solver tool errors','tau.customer_errors':'Customer tool errors',
   'tau.same_tool_later':'Later completed by customer','tau.state_changes':'Account or device changes',
   'tau.reference_coverage':'Reference action coverage',
-  'bank.document_coverage':'Listed document coverage','bank.before_change':'Listed coverage before account change',
+  'bank.document_coverage':'Listed document coverage','bank.before_change':'Coverage before any database change',
   'bank.new_evidence_searches':'Searches finding a new listed document','bank.duplicate_results':'Repeat result sets',
   'bank.returned_documents':'Distinct returned documents','bank.listed_documents':'Documents listed by task',
-  'bank.listed_found':'Listed documents found','bank.first_change':'Any account change',
+  'bank.listed_found':'Listed documents found','bank.first_change':'Any database change',
   'phone.retested':'Capability tested after last change','phone.status_before_change':'Customer check before changes',
   'phone.solver_transfer_outside_reference':'Transfer absent from reference',
   'car.changes':'Car context changes','car.reversions':'Restorations of earlier state',
@@ -44,13 +56,13 @@ export function relevant(k,s,arch,derived){
   if(!Object.hasOwn(additional,k))return true;
   if(arch||!Object.hasOwn(D.diagnostics,k))return false;
   const group=k.split('.')[0];
-  if(['style','script','guideline'].includes(group))return true;
+  if(['style','script','guideline','reply'].includes(group))return true;
   if(derived)return false;
   if(group==='work')return k==='work.solver_tools'||s==='hil';
   if(group==='phone')return ['published','revised'].includes(s);
   if(group==='tau')return ['published','revised','bank'].includes(s);
   if(group==='repo')return settings[s].coding&&(!['repo.deliveries','repo.dialogue_before_edit'].includes(k)||s==='dialogue');
-  if(group==='sql')return s==='hil'||(s==='sql'&&['sql.explorations','sql.distinct_queries','sql.exploration_errors','sql.success_after_error','sql.checked_submission','sql.truncated','sql.repeated_queries'].includes(k));
+  if(group==='sql')return s==='hil'||(s==='sql'&&['sql.explorations','sql.distinct_queries','sql.exploration_errors','sql.success_after_error','sql.checked_submission','sql.truncated','sql.repeated_queries','sql.metadata_denials','sql.exploration_tables'].includes(k));
   return group===s;
 }
 const valid=(v,keys,first)=>keys.includes(v)?v:first;

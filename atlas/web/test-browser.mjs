@@ -21,6 +21,13 @@ if(process.argv[4]){
     assert.equal(r.status,201);
   }
 }
+if(process.argv[5]){
+  const folder=process.argv[5];
+  for(const f of readdirSync(folder).filter(x=>x.endsWith('.json'))){
+    const r=await app.fetch(new Request('https://local.test/api/evidence',{method:'PUT',headers:{'Content-Type':'application/json','X-ComTax-Write':'journal-v1'},body:readFileSync(join(folder,f))}),{BUCKET:store});
+    assert.equal(r.status,201);
+  }
+}
 const server=local(store);
 const listen=await new Promise(resolve=>server.listen(0,'127.0.0.1',()=>resolve('http://127.0.0.1:'+server.address().port+'/')));
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BINARY, args:['--disable-gpu']});
@@ -64,7 +71,7 @@ for(const [width,height] of [[1440,990],[390,844],[1100,830],[744,960],[320,675]
  }
  await page.locator('.heat td a').first().click();
  await page.waitForSelector('#matrixBody .selectable');
- assert.match(await page.locator('.results-label').innerText(),/47 of 570/);
+ assert.match(await page.locator('.results-label').innerText(),/45 of 522/);
  await shot('matrix');
  await page.locator('#matrixFilters [name=q]').fill('cap10-silent');
  assert.equal(await page.locator('#matrixBody .selectable').count(),1);
@@ -140,6 +147,10 @@ for(const [width,height] of [[1440,990],[390,844],[1100,830],[744,960],[320,675]
  await page.locator('[name=view]').selectOption('customer');
  await page.waitForFunction(()=>document.querySelectorAll('.event-draft').length===0);
  await shot('traces');
+ await move('goals?s=published&m=haiku&target=cap10','#goal-evidence .goal-grid');
+ assert.equal(await page.locator('#goal-evidence .goal-grid').count(),2);
+ assert.equal(await page.locator('#goal-evidence .goal-grid').first().locator('tbody tr').count(),5);
+ await shot('goals');
  for(const s of ['bank','car','revised','sql','hil','verified','opening','dialogue','pro','published']){
    await move('behavior?s='+s+'&m=haiku','.behavior-controls');
    await page.waitForFunction(id=>document.querySelector('.behavior-controls select[name=s]')?.value===id,s);
@@ -164,7 +175,7 @@ for(const [width,height] of [[1440,990],[390,844],[1100,830],[744,960],[320,675]
  await page.getByText('Inspect grades record',{exact:true}).click();
  await shot('quality');
  await move('capacity','#assumptions');
- assert.match(await page.locator('#forecast').innerText(),/18,254/);
+ assert.match(await page.locator('#forecast').innerText(),/16,446/);
  await page.getByText('Individual model quotas',{exact:true}).click();
  await page.locator('input[name=sonnet-rpm]').fill('1');
  await page.locator('#forecast').getByText('Above target').waitFor();
@@ -172,7 +183,7 @@ for(const [width,height] of [[1440,990],[390,844],[1100,830],[744,960],[320,675]
  await page.locator('input[name=sonnet-rpm]').fill('0');
  await page.locator('#forecast').getByText('Within target').waitFor();
  await page.locator('[data-act=cache-off]').click();
- assert.match(await page.locator('#forecast').innerText(),/38,39[0-9]/);
+ assert.match(await page.locator('#forecast').innerText(),/34,835/);
  await page.locator('[data-act=reset-capacity]').click();
  await page.locator('[name=window]').selectOption('72');
  await page.locator('#forecast').getByText('Above target').waitFor();

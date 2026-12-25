@@ -122,14 +122,19 @@ def qualify(args, row):
         "No matched pilot",
     )
     if s == "published":
-        required = {"base", "cap10", "cap10-silent", "cap10-told", "cap10-sham"}
+        # The two announcement controls are assigned only to P0 solvers.
+        from comtax.plan import wave
+
+        required = {"base", "cap10", "cap10-silent"}
+        if wave(s, m, "cap10-told"):
+            required.update(("cap10-told", "cap10-sham"))
         require(
             any(
                 required <= {r["arm"] for r in rows if (r["task"], r["repeat"]) == key}
                 for key in pair
             )
             and any(rec["observed"] for rec in records),
-            "Need five paths and a recorded state test",
+            "Need all applicable pilot routes and a recorded state test",
         )
     environment = read("checks/environment.json")["workers"][group]
     require(json.loads(args.environment.read_bytes()) == environment, "Environment recheck failed")

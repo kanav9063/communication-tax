@@ -36,11 +36,13 @@ export async function api(path,signal){
   if(!r.headers.get('content-type')?.includes('application/json'))throw new Error('Sign in again to read private records.');
   return r.json();
 }
-export const D=await api('/catalog.json').catch(()=>{
+import {enrollment} from './enrollment.js';
+const registry=await api('/catalog.json').catch(()=>{
   $('#main').innerHTML=empty('Catalog unavailable','Reload the private Site to sign in and try again.');
   throw Error('Unavailable catalog');
 });
-export const S=D.study,settings=indexBy(S.settings),models=indexBy(S.models),cells=indexBy(D.cells,'cell'),arms=D.prompts,P=D.checks.placement;
+export const {data:D,placement:P,retired}=enrollment(registry);
+export const S=D.study,settings=indexBy(S.settings),models=indexBy(S.models),cells=indexBy(registry.cells,'cell'),arms=D.prompts;
 export const armKeys=[...new Set(D.cells.map(c=>c.arm))];
 export const settingName=s=>settings[s].name+' · '+settings[s].mode;
 export const goal=a=>arms[a].title.replace(/^(Direct|Silent|Told|Sham Told) · /,'');
@@ -50,7 +52,7 @@ export const promptsOpt=armKeys.map(k=>[k,arms[k].title]);
 export const counts={solvers:sum(P.placement,v=>v.solver),edits:sum(P.placement,v=>v.conditional)};
 export const live={ready:false,records:{},reviews:{},stamp:null,error:'',request:0};
 export const rec=(cell,lane='study')=>live.records[lane+'/'+cell];
-export const tally=lane=>Object.entries(live.records).filter(([k])=>k.startsWith(lane+'/')).reduce((a,[_,r])=>{
+export const tally=(lane,all=false)=>Object.entries(live.records).filter(([k])=>k.startsWith(lane+'/')&&(all||!retired.has(cells[k.split('/')[1]]?.arm))).reduce((a,[_,r])=>{
   for(const key of Object.keys(a))a[key]+=r[key]||0;return a;
 },{total:0,done:0,scored:0,successful:0,unresolved:0,flagged:0,attempts:0});
 export const go=(page,opts)=>{location.hash=inside(page,opts)};
