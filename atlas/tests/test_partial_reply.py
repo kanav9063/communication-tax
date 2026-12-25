@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from comtax.ledger import digest
 from comtax.plan import MODELS, by_id
-from ops.incidents import GEMMA_PARTIAL, verify_partial_gemma, verify_stop
+from ops.incidents import PARTIAL_OUTPUT, verify_partial_gemma, verify_stop
 from ops.intake import CHANGE, remaining
 
 
@@ -53,7 +53,7 @@ def terminal():
 class PartialOutputTests(TestCase):
     def test_partial_must_be_replayed_and_cannot_continue_automatically(self):
         seq = terminal()
-        self.assertEqual(verify_partial_gemma(seq), GEMMA_PARTIAL)
+        self.assertEqual(verify_partial_gemma(seq), PARTIAL_OUTPUT)
         with self.assertRaises(ValueError):
             verify_stop(seq)
         for k, v in (("text", "omitted"), ("tools", []), ("stop", "stop"), ("model", "other")):
@@ -68,7 +68,7 @@ class PartialOutputTests(TestCase):
     def test_resumption_requires_operator_and_excludes_partial(self):
         rows = [by_id("bank.gemma." + arm + ".001.1") for arm in ("base", "plain")]
         run = rows[0]["run"]
-        proof = dict(run=run, head="a" * 64, classification=GEMMA_PARTIAL)
+        proof = dict(run=run, head="a" * 64, classification=PARTIAL_OUTPUT)
         decision = dict(change=digest(CHANGE), incomplete={run: digest(proof)})
         with (
             TemporaryDirectory() as tmp,
@@ -82,3 +82,39 @@ class PartialOutputTests(TestCase):
             decision["operator_holds"] = {run: digest(proof)}
             self.assertEqual(remaining(root, rows, decision), rows[1:])
             self.assertTrue(review.call_args.kwargs["reviewed_partial"])
+
+    def test_partial_message_with_output_limit(self):
+        from ops.incidents import verify_partial_claude
+
+        tx = terminal()
+        req, resp, failure = [e["payload"] for e in tx[-3:]]
+        req["model"] = resp["model"] = MODELS["haiku"]["endpoint"]
+        req["body"]["provider"] = "claude"
+        resp.update(
+            text="Message draft",
+            tools=[],
+            stop="max_tokens",
+            reasoning={"status": "not_returned"},
+            usage=dict(input=15, output=30, cache_read=5, cache_write=0),
+            raw=dict(
+                content=[
+                    dict(type="thinking", thinking=""),
+                    dict(type="text", text="Message draft"),
+                ],
+                role="assistant",
+                model=req["model"],
+                stop_reason="max_tokens",
+                usage=dict(input_tokens=10, cache_read_input_tokens=5, output_tokens=30),
+            ),
+        )
+        failure["message"] = "Provider stopped response: max_tokens"
+        self.assertEqual(verify_partial_claude(tx, "haiku"), PARTIAL_OUTPUT)
+        with self.assertRaises(ValueError):
+            verify_partial_claude(tx, "opus")
+        resp["raw"]["usage"]["cache_read_input_tokens"] = 4
+        with self.assertRaises(ValueError):
+            verify_partial_claude(tx, "haiku")
+        resp["raw"]["usage"]["cache_read_input_tokens"] = 5
+        resp["text"] = "Changed"
+        with self.assertRaises(ValueError):
+            verify_partial_claude(tx, "haiku")

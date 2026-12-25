@@ -247,7 +247,7 @@ def verify_simulator_refusal(events):
     return SIMULATOR_REFUSAL
 
 
-GEMMA_PARTIAL = "provider-length-with-unexecuted-output/1"
+PARTIAL_OUTPUT = "provider-length-with-unexecuted-output/1"
 
 
 def verify_partial_gemma(events):
@@ -294,7 +294,48 @@ def verify_partial_gemma(events):
         and not res["raw"]["choices"][0]["message"].get("refusal"),
         "Mismatched partial output",
     )
-    return GEMMA_PARTIAL
+    return PARTIAL_OUTPUT
+
+
+def verify_partial_claude(events, model):
+    """Check a refused-by-runner, fully accounted partial reply without accepting it."""
+    from comtax.vertex import parse
+
+    require(
+        len(events) >= 4
+        and [e["kind"] for e in events[-3:]] == ["request", "response", "failure"]
+        and model in ("haiku", "opus"),
+        "Unexpected terminal events or model",
+    )
+    req, res, err = [e["payload"] for e in events[-3:]]
+    require(
+        req["call"] == res["call"] == err["call"]
+        and req["role"] == res["role"] == err["phase"]
+        and req["role"] in ("solver", "communicator")
+        and req["body"]["provider"] == "claude"
+        and req["model"] == res["model"] == res["raw"]["model"] == MODELS[model]["endpoint"]
+        and err["message"] == "Provider stopped response: max_tokens"
+        and err["code"] == "Incomplete"
+        and err.get("http") is None
+        and err["retryable"] is False,
+        "Not a solver or editor truncation",
+    )
+    limit = req["body"]["payload"]["max_tokens"]
+    replay, _ = parse(res["raw"], req["model"], req["role"], 0)
+    require(
+        type(limit) is int
+        and limit > 0
+        and limit == res["usage"]["output"] == res["raw"]["usage"]["output_tokens"]
+        and res["usage"]["input"] > 0
+        and not res["raw"].get("stop_details")
+        and res["stop"] == "max_tokens"
+        and (res["tools"] or res["text"].strip())
+        and all(
+            res[k] == getattr(replay, k) for k in ("text", "tools", "stop", "usage", "reasoning")
+        ),
+        "Unverified partial output",
+    )
+    return PARTIAL_OUTPUT
 
 
 def incident(folder, *, reviewed_simulator_refusal=False, reviewed_partial=False):
@@ -339,8 +380,11 @@ def incident(folder, *, reviewed_simulator_refusal=False, reviewed_partial=False
         )
         require(not (reviewed_simulator_refusal and reviewed_partial), "Ambiguous review")
         if reviewed_partial:
-            require(row["model"] == "gemma", "Wrong model for truncated output")
-            classification = verify_partial_gemma(tx)
+            classification = (
+                verify_partial_gemma(tx)
+                if row["model"] == "gemma"
+                else verify_partial_claude(tx, row["model"])
+            )
         elif reviewed_simulator_refusal:
             classification = verify_simulator_refusal(tx)
         else:
