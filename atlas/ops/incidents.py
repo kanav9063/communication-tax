@@ -416,6 +416,7 @@ def verify_partial_claude(events, model):
 
 
 EMPTY_CLAUDE = "provider-empty-content-array/1"
+EMPTY_SIMULATOR_MARKER = "provider-empty-simulator-marker/1"
 
 
 def verify_empty(events, model):
@@ -442,13 +443,26 @@ def verify_empty_claude(events, model):
     role = req["role"]
     expected = STUDY["simulator"]["endpoint"] if role == "simulator" else MODELS[model]["endpoint"]
     raw = res["raw"]
+    # A tool stop can contain an empty placeholder with no text or action.
+    # Restrict this record type to the registered simulator, on manual review.
+    marker = (
+        role == "simulator"
+        and raw.get("type") == "message"
+        and raw.get("role") == "assistant"
+        and raw.get("stop_reason") == "tool_use"
+        and raw.get("stop_sequence") is None
+        and raw["content"] == [{"type": "thinking", "thinking": ""}]
+        and not any(raw.get(k) for k in ("tool_calls", "function_call", "refusal"))
+        and bool(req.get("tools"))
+        and res.get("reasoning", {}).get("status") == "not_returned"
+    )
     require(
         req["call"] == res["call"] == err["call"]
         and role == res["role"] == err["phase"]
         and role in ("solver", "simulator", "communicator")
         and req["body"]["provider"] == "claude"
         and expected == req["model"] == res["model"] == raw["model"]
-        and raw["content"] == []
+        and (raw["content"] == [] or marker)
         and raw.get("stop_details") is None
         and res["stop"] in ("tool_use", "end_turn")
         and err["code"] == "Incomplete"
@@ -470,7 +484,7 @@ def verify_empty_claude(events, model):
         and not res["text"],
         "Unverified raw output or cost",
     )
-    return EMPTY_CLAUDE
+    return EMPTY_SIMULATOR_MARKER if marker else EMPTY_CLAUDE
 
 
 READ_TIMEOUT = "provider-read-timeout/1"
@@ -558,7 +572,7 @@ def reviewed(folder, frozen):
         folder,
         reviewed_simulator_refusal=label in (SIMULATOR_REFUSAL, SIMULATOR_FRAGMENT),
         reviewed_partial=label == PARTIAL_OUTPUT,
-        reviewed_empty=label in (EMPTY_CLAUDE, EMPTY_GEMMA),
+        reviewed_empty=label in (EMPTY_CLAUDE, EMPTY_GEMMA, EMPTY_SIMULATOR_MARKER),
     )
 
 

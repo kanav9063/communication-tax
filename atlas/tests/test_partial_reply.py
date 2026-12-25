@@ -119,9 +119,9 @@ class PartialOutputTests(TestCase):
         with self.assertRaises(ValueError):
             verify_partial_claude(tx, "haiku")
 
-    def test_empty_simulator_tool_use_is_not_an_action(self):
+    @staticmethod
+    def _empty_simulator_tool_stop():
         from comtax.plan import STUDY
-        from ops.incidents import EMPTY_CLAUDE, verify_empty
 
         tx = terminal()
         req, resp, err = [e["payload"] for e in tx[-3:]]
@@ -143,6 +143,39 @@ class PartialOutputTests(TestCase):
             ),
         )
         err["message"] = "Empty response"
+        return tx
+
+    def test_empty_marker_requires_tool_enabled_simulator(self):
+        from ops.incidents import EMPTY_SIMULATOR_MARKER, verify_empty
+
+        tx = self._empty_simulator_tool_stop()
+        req, resp = (e["payload"] for e in tx[-3:-1])
+        req["tools"] = [{"name": "check_setting"}]
+        marker = {"type": "thinking", "thinking": ""}
+        resp["raw"].update(type="message", content=[marker])
+        for solver in ("haiku", "gemma"):
+            self.assertEqual(verify_empty(tx, solver), EMPTY_SIMULATOR_MARKER)
+        for key, value in (
+            ("role", "user"),
+            ("stop_reason", "end_turn"),
+            ("stop_details", {"reason": "blocked"}),
+            ("tool_calls", [{"name": "check_setting"}]),
+            ("content", [dict(marker, thinking="present")]),
+            ("content", [marker, marker]),
+            ("content", [marker, {"type": "text", "text": "an answer"}]),
+        ):
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                bad = deepcopy(tx)
+                bad[-2]["payload"]["raw"][key] = value
+                verify_empty(bad, "gemma")
+        req["tools"] = []
+        with self.assertRaises(ValueError):
+            verify_empty(tx, "gemma")
+
+    def test_empty_simulator_tool_use_is_not_an_action(self):
+        from ops.incidents import EMPTY_CLAUDE, verify_empty
+
+        tx = self._empty_simulator_tool_stop()
         for solver in ("haiku", "gemma"):
             self.assertEqual(verify_empty(tx, solver), EMPTY_CLAUDE)
         # The simulator validation cannot be borrowed by a solver or by a
