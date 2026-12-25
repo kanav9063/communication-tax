@@ -109,6 +109,32 @@ def queues(root, worker, known):
     return pending, batches, problems
 
 
+def unattended(root, known, seen, pending):
+    """Find a drained controller whose remaining IDs have no new owner.
+
+    An ended batch can have lost its last assignment even when every attempt
+    it did start is complete. Look at the original order. The newest closed
+    batch owns the alert if two interrupted orders overlap.
+    """
+    available = {r for r in known if r not in seen and not pending.get(r, (None, False))[1]}
+    outstanding = []
+    files = sorted(
+        (root / "batches").glob("*/summary.json"), key=lambda p: p.stat().st_mtime, reverse=True
+    )
+    for f in files:
+        if f.parent.name.endswith("-dry"):
+            continue
+        summary = load(f)
+        if summary.get("drained") or summary.get("done"):
+            continue
+        order = load(f.parent / "order.json")
+        missing = [j["run"] for j in order if j["run"] in available]
+        if missing:
+            outstanding.append(["unfinished-batch", f.parent.name, len(missing), missing[0]])
+            available.difference_update(missing)
+    return outstanding
+
+
 def classify(path, incidents):
     d = load(path)
     run = path.parent.name
@@ -194,6 +220,7 @@ def snapshot(root, worker, *, history=None, now=None, stale=600):
             bygroup[group][k] += 1
             states[k] += 1
     require(sum(states.values()) == len(assignments), "Missing assignment")
+    problems.extend(unattended(root, assignments, seen, pending))
     for name in incidents - closed:
         if not (root / "runs" / name / "receipt.json").exists():
             problems.append(["orphan-incident", name])

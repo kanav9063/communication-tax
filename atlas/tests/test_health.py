@@ -75,3 +75,23 @@ class Health(unittest.TestCase):
         self.assertIn(["orphan", self.run], snap["problems"])
         self.assertIn(["inactive-journal", self.run, 7110], snap["problems"])
         self.assertEqual(snap["states"], {"running": 1})
+
+    def test_drained_interruption_cannot_disappear(self):
+        from ops.health import unattended
+
+        b = self.root / "batches" / "paused"
+        b.mkdir(parents=True)
+        missing = "bank.haiku.plain.001.1"
+        retired = "bank.haiku.literal.001.1"
+        known = {self.run, missing}
+        (b / "summary.json").write_text(json.dumps({"done": False, "drained": False}))
+        (b / "order.json").write_text(
+            json.dumps([{"run": r} for r in [self.run, missing, retired]])
+        )
+        self.assertEqual(
+            unattended(self.root, known, {self.run}, {}),
+            [["unfinished-batch", "paused", 1, missing]],
+        )
+        self.assertEqual(unattended(self.root, known, {self.run}, {missing: ("new", True)}), [])
+        self.assertEqual(unattended(self.root, known, known, {}), [])
+        self.assertTrue(unattended(self.root, known, {self.run}, {missing: ("new", False)}))

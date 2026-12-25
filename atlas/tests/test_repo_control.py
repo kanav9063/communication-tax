@@ -42,6 +42,12 @@ class EnvironmentTests(TestCase):
         self.assertEqual(
             check_shell(fake(py, "bin/test"), activate=False, runner="sympy")["python"], "3.9.20"
         )
+        self.assertEqual(
+            check_shell(fake(py, "tests/runtests.py"), activate=True, runner="django")["django"],
+            "7.4.0",
+        )
+        with self.assertRaises(ValueError):
+            check_shell(fake(py, ENV_BIN + "/pytest"), activate=True, runner="django")
         for p in (fake("/usr/bin/python", ENV_BIN + "/pytest"), fake(py, "/usr/bin/pytest")):
             with self.assertRaises(ValueError):
                 check_shell(p, activate=False)

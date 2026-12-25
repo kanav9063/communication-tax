@@ -38,12 +38,19 @@ def verify_source(cfg, record):
 
 def check_shell(box, *, activate, runner="pytest"):
     setup = "source /opt/miniconda3/bin/activate testbed || exit 1\n" if activate else ""
-    require(runner in ("pytest", "sympy"), "Unknown runner")
-    sympy = runner == "sympy"
-    command_check = "test -x bin/test && echo bin/test" if sympy else "command -v pytest"
+    commands = {
+        "pytest": ("command -v pytest", ENV_BIN + "/pytest", "pytest.__version__"),
+        "sympy": ("test -x bin/test && echo bin/test", "bin/test", "sympy.__version__"),
+        "django": (
+            "test -r tests/runtests.py && echo tests/runtests.py",
+            "tests/runtests.py",
+            "django.get_version()",
+        ),
+    }
+    require(runner in commands, "Unknown runner")
+    command_check, expected, version = commands[runner]
     code = (
-        f"import sys,{runner};print(sys.executable);print(sys.version.split()[0]);"
-        f"print({runner}.__version__)"
+        f"import sys,{runner};print(sys.executable);print(sys.version.split()[0]);print({version})"
     )
     out = box.checked(
         ["/bin/bash", "--noprofile", "--norc", "-s"],
@@ -55,7 +62,7 @@ def check_shell(box, *, activate, runner="pytest"):
         and r[:3]
         == [
             ENV_BIN + "/python",
-            ("bin/test" if sympy else ENV_BIN + "/pytest"),
+            expected,
             ENV_BIN + "/python",
         ]
         and all(re.fullmatch(r"[0-9][.a-zA-Z0-9+-]*", v) for v in r[3:]),
@@ -82,7 +89,7 @@ def prepare(source, dest, number):
     with Box(replace(cfg, number=number, seconds=260), dest) as box:
         base = pin_clean_base(box, "verified", task)
         tree = box.git("rev-parse", "HEAD^{tree}").strip()
-        runner = "sympy" if task.startswith("sympy__") else "pytest"
+        runner = {"sympy": "sympy", "django": "django"}.get(task.split("__")[0], "pytest")
         tools = check_shell(box, activate=True, runner=runner)
         require(pin_clean_base(box, "verified", task) == base, "Probe altered repository")
         child = command("commit", "--change", f"ENV PATH={ENV_BIN}:$PATH", box.cid, label)
