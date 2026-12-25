@@ -34,7 +34,14 @@ SPHINX_PATCHES = {
 
 
 MODE_ONLY = {
-    "sympy__sympy-17630": (1636, "aa3e7d7ab2c07474b514df4c2f8a48ca64c8b9581221cb96114e37b74f40e8c1")
+    "django__django-12708": (
+        6200,
+        "4940de367eccc877a55a0071528e9ac27e61a149b43220b7f4ac3bf3ed69233f",
+    ),
+    "sympy__sympy-17630": (
+        1636,
+        "aa3e7d7ab2c07474b514df4c2f8a48ca64c8b9581221cb96114e37b74f40e8c1",
+    ),
 }
 
 
