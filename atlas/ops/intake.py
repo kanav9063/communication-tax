@@ -142,6 +142,7 @@ def remaining(root, rows, decision):
             EMPTY_GEMMA,
             MISSING_ACTION,
             PARTIAL_OUTPUT,
+            RATE_LIMIT,
             READ_TIMEOUT,
             SEAL_FAILED,
             SEAL_INTERRUPTED,
@@ -164,6 +165,7 @@ def remaining(root, rows, decision):
             or frozen.get("classification")
             in (
                 MISSING_ACTION,
+                RATE_LIMIT,
                 READ_TIMEOUT,
                 UNFINISHED_COMMAND,
                 SEAL_INTERRUPTED,

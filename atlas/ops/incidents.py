@@ -462,9 +462,19 @@ def verify_empty_claude(events, model):
 
 
 READ_TIMEOUT = "provider-read-timeout/1"
+RATE_LIMIT = "provider-rate-limited/1"
+UNPRICED = (READ_TIMEOUT, RATE_LIMIT)
 
 
 def verify_timeout(events, total):
+    return _verify_gap(events, total, READ_TIMEOUT)
+
+
+def verify_rate_limit(events, total):
+    return _verify_gap(events, total, RATE_LIMIT)
+
+
+def _verify_gap(events, total, kind):
     """Preserve one unanswered provider request as unpriced and ungraded.
 
     A production timeout can occur after remote execution. An operator must
@@ -474,6 +484,10 @@ def verify_timeout(events, total):
         len(events) >= 3 and [x["kind"] for x in events[-2:]] == ["request", "failure"],
         "Not a terminal unanswered request",
     )
+    message, http = {
+        READ_TIMEOUT: ("Vertex request failed (ReadTimeout)", None),
+        RATE_LIMIT: ("Vertex returned HTTP 429", 429),
+    }[kind]
     request, failure = (x["payload"] for x in events[-2:])
     asked = [x["payload"]["call"] for x in events if x["kind"] == "request"]
     received = [x["payload"]["call"] for x in events if x["kind"] == "response"]
@@ -481,8 +495,8 @@ def verify_timeout(events, total):
         request["call"] == failure["call"]
         and request["role"] == failure["phase"]
         and failure["code"] == "ProviderFailure"
-        and failure["message"] == "Vertex request failed (ReadTimeout)"
-        and failure.get("http") is None
+        and failure["message"] == message
+        and failure.get("http") == http
         and failure["retryable"] is True
         and failure["elapsed_ms"] > 0,
         "Different transport failure",
@@ -496,7 +510,7 @@ def verify_timeout(events, total):
         and total["usd_known"] >= 0,
         "Different usage gap",
     )
-    return READ_TIMEOUT
+    return kind
 
 
 def reviewed(folder, frozen):
@@ -514,6 +528,8 @@ def reviewed(folder, frozen):
         return incident(folder, reviewed_early_end=True)
     if label == UNFINISHED_COMMAND:
         return incident(folder, reviewed_workspace=True)
+    if label == RATE_LIMIT:
+        return incident(folder, reviewed_rate_limit=True)
     if label == READ_TIMEOUT:
         return incident(folder, reviewed_timeout=True)
     return incident(
@@ -532,6 +548,7 @@ def incident(
     reviewed_partial=False,
     reviewed_empty=False,
     reviewed_timeout=False,
+    reviewed_rate_limit=False,
     reviewed_clarification=False,
     reviewed_workspace=False,
     reviewed_seal=False,
@@ -575,6 +592,7 @@ def incident(
             bill == receipt["cost"]
             and (
                 reviewed_timeout
+                or reviewed_rate_limit
                 or (
                     not bill["total"].get("unknown_cost")
                     and not bill["total"].get("missing_response")
@@ -590,6 +608,7 @@ def incident(
                     reviewed_partial,
                     reviewed_empty,
                     reviewed_timeout,
+                    reviewed_rate_limit,
                     reviewed_clarification,
                     reviewed_workspace,
                     reviewed_seal,
@@ -612,6 +631,8 @@ def incident(
             classification = verify_seal_stop(tx, row)
         elif reviewed_workspace:
             classification = verify_workspace_stop(tx, row)
+        elif reviewed_rate_limit:
+            classification = verify_rate_limit(tx, bill["total"])
         elif reviewed_timeout:
             classification = verify_timeout(tx, bill["total"])
         elif reviewed_empty:

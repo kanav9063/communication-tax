@@ -80,11 +80,11 @@ def closed(folder, row, worker, incidents):
         )
         state = "closed"
     elif info["status"] == "failure" and marker.is_file():
-        from ops.incidents import READ_TIMEOUT, reviewed
+        from ops.incidents import UNPRICED, reviewed
 
         frozen = json.loads(marker.read_bytes())
         proof = reviewed(folder, frozen)
-        require(not unknown or proof["classification"] == READ_TIMEOUT, "Partial usage")
+        require(not unknown or proof["classification"] in UNPRICED, "Partial usage")
         require(proof == frozen, "Changed incident")
         state = "incomplete"
     else:

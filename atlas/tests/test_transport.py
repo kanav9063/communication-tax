@@ -7,7 +7,7 @@ from unittest import TestCase
 
 from comtax.ledger import digest
 from ops.health import classify
-from ops.incidents import READ_TIMEOUT, verify_timeout
+from ops.incidents import RATE_LIMIT, READ_TIMEOUT, verify_rate_limit, verify_timeout
 
 
 class TransportTest(TestCase):
@@ -54,6 +54,27 @@ class TransportTest(TestCase):
                 + [dict(kind="failure", payload=self.events[-1]["payload"] | {key: value})],
                 self.total,
             )
+
+    def test_429_needs_its_own_terminal_proof(self):
+        def rejected(**changes):
+            e = self.events[-1]["payload"] | dict(message="Vertex returned HTTP 429", http=429)
+            return self.events[:-1] + [dict(kind="failure", payload=e | changes)]
+
+        self.assertEqual(verify_rate_limit(rejected(), self.total), RATE_LIMIT)
+        self.assertRaises(ValueError, verify_timeout, rejected(), self.total)
+        self.assertRaises(ValueError, verify_rate_limit, self.events, self.total)
+        self.assertRaises(
+            ValueError, verify_rate_limit, rejected(), self.total | dict(retry_calls=1)
+        )
+        for mutation in [
+            dict(http=403),
+            dict(http=None),
+            dict(message="wrong"),
+            dict(phase="other"),
+            dict(call="next"),
+            dict(retryable=False),
+        ]:
+            self.assertRaises(ValueError, verify_rate_limit, rejected(**mutation), self.total)
 
     def test_only_an_exact_marker_accepts_an_unpriced_failure(self):
         with TemporaryDirectory() as tmp:
