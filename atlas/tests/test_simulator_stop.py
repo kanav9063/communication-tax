@@ -117,3 +117,37 @@ class SimulatorStopTest(unittest.TestCase):
                 reviewed_partial=False,
                 reviewed_empty=False,
             )
+
+    def test_editor_requires_a_matching_draft_and_no_delivery(self):
+        from comtax.plan import MODELS
+        from ops.incidents import COMMUNICATOR_FRAGMENT, verify_editor_refusal
+
+        tx = self.history()
+        tx.insert(1, dict(kind="draft", payload=dict(text="Original")))
+        q, r, e = [x["payload"] for x in tx[-3:]]
+        q["role"] = r["role"] = e["phase"] = "communicator"
+        q["model"] = r["model"] = r["raw"]["model"] = MODELS["haiku"]["endpoint"]
+        q["tools"] = []
+        q["messages"] = [dict(role="user", content="Original")]
+        q["body"]["payload"] = dict(
+            messages=[dict(role="user", content=[dict(type="text", text="Original")])]
+        )
+        r["text"] = "Fragment"
+        r["raw"]["content"] = [dict(type="text", text=r["text"])]
+        r["raw"]["usage"]["output_tokens"] = r["usage"]["output"] = 2
+        row = by_id("bank.haiku.anth100-silent.032.1")
+        self.assertEqual(verify_editor_refusal(tx, row), COMMUNICATOR_FRAGMENT)
+        with self.assertRaises(ValueError):
+            verify_simulator_refusal(tx)
+        for i, k, v in [
+            (1, "text", "wrong"),
+            (2, "role", "simulator"),
+            (3, "text", "other"),
+            (4, "phase", "solver"),
+        ]:
+            bad = deepcopy(tx)
+            bad[i]["payload"][k] = v
+            with self.assertRaises(ValueError):
+                verify_editor_refusal(bad, row)
+        with self.assertRaises(ValueError):
+            verify_editor_refusal(tx + [dict(kind="delivery")], row)

@@ -1,7 +1,7 @@
 """Identify a specific incomplete model output without repairing or retrying it.
 
 The default admission policy accepts only an accounted no-action response.
-A simulator refusal stops that group and requires separate operator review.
+A simulator or editor refusal stops that group and requires separate operator review.
 Keep the failed record and do not replay, change the input or assign a grade.
 """
 
@@ -13,7 +13,7 @@ from comtax.plan import MODELS, by_id, require
 from ops.clarification_stop import UNKNOWN_BLOCKER, verify_clarification_stop
 from ops.lineage import expense, targets
 from ops.packets import check_job
-from ops.workspace_stop import UNFINISHED_COMMAND, verify_workspace_stop
+from ops.workspace_stop import EARLY_DISPATCH_END, UNFINISHED_COMMAND, verify_workspace_stop
 
 TOKEN_LIMIT = "provider-reasoning-only-token-limit/1"
 REASONING_ONLY = "provider-stop-without-text-or-action/1"
@@ -208,10 +208,33 @@ SIMULATOR_REFUSAL = "simulator-refusal/1"
 SIMULATOR_FRAGMENT = "simulator-refusal-with-undelivered-fragment/1"
 
 
+COMMUNICATOR_FRAGMENT = "communicator-refusal-with-undelivered-fragment/1"
+
+
 def verify_simulator_refusal(events):
-    """A distinct missing outcome, always outside automatic continuation."""
     from comtax.plan import STUDY
 
+    return _verify_refusal(events, "simulator", STUDY["simulator"]["endpoint"])
+
+
+def verify_editor_refusal(events, row):
+    """Prove who refused, which draft they saw and that it was never sent."""
+    require(len(events) >= 5 and events[-4]["kind"] == "draft", "Missing editor draft")
+    draft = events[-4]["payload"]["text"]
+    request = events[-3]["payload"]
+    require(
+        draft.strip()
+        and request["tools"] == []
+        and request["messages"][-1] == {"role": "user", "content": draft}
+        and request["body"]["payload"]["messages"]
+        == [{"role": "user", "content": [{"type": "text", "text": draft}]}],
+        "Different editor input",
+    )
+    return _verify_refusal(events, "communicator", MODELS[row["model"]]["endpoint"])
+
+
+def _verify_refusal(events, role, endpoint):
+    """A distinct missing outcome, always outside automatic continuation."""
     require(
         len(events) >= 4 and [x["kind"] for x in events[-3:]] == ["request", "response", "failure"],
         "Unlinked refusal",
@@ -220,9 +243,9 @@ def verify_simulator_refusal(events):
     raw = res["raw"]
     require(
         req["call"] == res["call"] == err["call"]
-        and req["role"] == res["role"] == err["phase"] == "simulator"
+        and req["role"] == res["role"] == err["phase"] == role
         and req["body"]["provider"] == "claude"
-        and req["model"] == res["model"] == raw["model"] == STUDY["simulator"]["endpoint"]
+        and req["model"] == res["model"] == raw["model"] == endpoint
         and raw["role"] == "assistant",
         "Unexpected participant",
     )
@@ -247,7 +270,8 @@ def verify_simulator_refusal(events):
         and not res["tools"],
         "Output or usage mismatch",
     )
-    # A partial simulator reply never reached the solver. Preserve the raw
+    require(role == "simulator" or (count > 0 and res["text"]), "Missing editor fragment")
+    # A partial reply never reached the other participant. Preserve the raw
     # fragment for inspection. This is neither a delivery nor a task grade.
     if count > 0 and not res["text"] and raw["content"] == [dict(type="thinking", thinking="")]:
         # Some refused responses charge output tokens but have only an
@@ -260,7 +284,7 @@ def verify_simulator_refusal(events):
             and raw["content"] == [dict(type="text", text=res["text"])],
             "Unverified refusal fragment",
         )
-        return SIMULATOR_FRAGMENT
+        return COMMUNICATOR_FRAGMENT if role == "communicator" else SIMULATOR_FRAGMENT
     require(count == 0 and not res["text"] and raw["content"] == [], "Unexpected refusal content")
     return SIMULATOR_REFUSAL
 
@@ -446,6 +470,10 @@ def reviewed(folder, frozen):
     label = frozen.get("classification")
     if label == UNKNOWN_BLOCKER:
         return incident(folder, reviewed_clarification=True)
+    if label == COMMUNICATOR_FRAGMENT:
+        return incident(folder, reviewed_editor_refusal=True)
+    if label == EARLY_DISPATCH_END:
+        return incident(folder, reviewed_early_end=True)
     if label == UNFINISHED_COMMAND:
         return incident(folder, reviewed_workspace=True)
     if label == READ_TIMEOUT:
@@ -467,6 +495,8 @@ def incident(
     reviewed_timeout=False,
     reviewed_clarification=False,
     reviewed_workspace=False,
+    reviewed_early_end=False,
+    reviewed_editor_refusal=False,
 ):
     """Compare original and restored evidence even when the worker exited nonzero."""
     folder = Path(folder)
@@ -521,6 +551,8 @@ def incident(
                     reviewed_timeout,
                     reviewed_clarification,
                     reviewed_workspace,
+                    reviewed_early_end,
+                    reviewed_editor_refusal,
                 )
             )
             <= 1,
@@ -528,6 +560,10 @@ def incident(
         )
         if reviewed_clarification:
             classification = verify_clarification_stop(tx, row, live, copy)
+        elif reviewed_editor_refusal:
+            classification = verify_editor_refusal(tx, row)
+        elif reviewed_early_end:
+            classification = verify_workspace_stop(tx, row, early=True)
         elif reviewed_workspace:
             classification = verify_workspace_stop(tx, row)
         elif reviewed_timeout:

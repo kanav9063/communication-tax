@@ -136,6 +136,8 @@ def remaining(root, rows, decision):
     )
     for run, expected in exceptions.items():
         from ops.incidents import (
+            COMMUNICATOR_FRAGMENT,
+            EARLY_DISPATCH_END,
             EMPTY_CLAUDE,
             PARTIAL_OUTPUT,
             READ_TIMEOUT,
@@ -154,7 +156,14 @@ def remaining(root, rows, decision):
             refusal
             or partial
             or empty
-            or frozen.get("classification") in (READ_TIMEOUT, UNFINISHED_COMMAND, UNKNOWN_BLOCKER)
+            or frozen.get("classification")
+            in (
+                READ_TIMEOUT,
+                UNFINISHED_COMMAND,
+                UNKNOWN_BLOCKER,
+                COMMUNICATOR_FRAGMENT,
+                EARLY_DISPATCH_END,
+            )
         ):
             require(
                 decision.get("operator_holds", {}).get(run) == expected, "Operator review required"

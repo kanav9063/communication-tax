@@ -78,3 +78,17 @@ class WorkspaceTests(TestCase):
         tx[-1]["time"] = "2026-12-25T10:00:01+00:00"
         with self.assertRaises(ValueError):
             verify_workspace_stop(tx, ROW)
+
+    def test_early_exit_requires_independent_operator_review(self):
+        from ops.workspace_stop import EARLY_DISPATCH_END
+
+        tx = recorded()
+        tx[-1]["time"] = "2026-12-25T10:01:25+00:00"
+        self.assertEqual(verify_workspace_stop(tx, ROW, early=True), EARLY_DISPATCH_END)
+        with self.assertRaises(ValueError):
+            verify_workspace_stop(recorded(), ROW, early=True)
+        with self.assertRaises(ValueError):
+            verify_workspace_stop(tx, ROW)
+        tx[-2]["payload"]["dispatched"]["command"] = "different"
+        with self.assertRaises(ValueError):
+            verify_workspace_stop(tx, ROW, early=True)

@@ -7,7 +7,10 @@ from comtax.plan import MODELS, require
 UNFINISHED_COMMAND = "offline-workspace-unfinished/1"
 
 
-def verify_workspace_stop(events, row):
+EARLY_DISPATCH_END = "offline-workspace-early-end/1"
+
+
+def verify_workspace_stop(events, row, *, early=False):
     """Operator only. A 90s dispatch can also terminate on a container exit."""
     require(
         row["setting"] in ("verified", "opening", "dialogue", "pro") and row["method"] == "solver",
@@ -42,7 +45,12 @@ def verify_workspace_stop(events, row):
     elapsed = (
         datetime.fromisoformat(failure["time"]) - datetime.fromisoformat(event["time"])
     ).total_seconds()
-    require(89.5 <= elapsed <= 105, "Stop outside the full command window")
+    if early:
+        # The recorded error alone cannot distinguish e.g. a container exit
+        # from a shell deadline. Do not report this as a 90-second timeout.
+        require(0 < elapsed < 89.5, "Not an early end")
+    else:
+        require(89.5 <= elapsed <= 105, "Stop outside the full command window")
     idx = next((i for i in range(len(events) - 3, 1, -1) if events[i]["kind"] == "batch"), None)
     require(
         idx is not None
@@ -69,4 +77,4 @@ def verify_workspace_stop(events, row):
         ),
         "Reused tool identifier or new action",
     )
-    return UNFINISHED_COMMAND
+    return EARLY_DISPATCH_END if early else UNFINISHED_COMMAND
