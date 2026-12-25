@@ -104,13 +104,14 @@ def remaining(root, rows, decision):
             EMPTY_CLAUDE,
             PARTIAL_OUTPUT,
             READ_TIMEOUT,
+            SIMULATOR_FRAGMENT,
             SIMULATOR_REFUSAL,
             UNFINISHED_COMMAND,
             reviewed,
         )
 
         frozen = json.loads((Path(root) / "incidents" / (run + ".json")).read_bytes())
-        refusal = frozen.get("classification") == SIMULATOR_REFUSAL
+        refusal = frozen.get("classification") in (SIMULATOR_REFUSAL, SIMULATOR_FRAGMENT)
         partial = frozen.get("classification") == PARTIAL_OUTPUT
         empty = frozen.get("classification") == EMPTY_CLAUDE
         if (

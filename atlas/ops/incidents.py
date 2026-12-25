@@ -204,6 +204,7 @@ CHECKS = {
 
 
 SIMULATOR_REFUSAL = "simulator-refusal/1"
+SIMULATOR_FRAGMENT = "simulator-refusal-with-undelivered-fragment/1"
 
 
 def verify_simulator_refusal(events):
@@ -234,17 +235,32 @@ def verify_simulator_refusal(events):
         "Unverified refusal",
     )
     usage = raw["usage"]
+    count = usage["output_tokens"]
     require(
-        res["usage"]["output"] == usage["output_tokens"] == 0
+        type(count) is int
+        and res["usage"]["output"] == count
         and res["usage"]["input"]
         == usage["input_tokens"]
         + usage.get("cache_read_input_tokens", 0)
         + usage.get("cache_creation_input_tokens", 0)
-        and not res["text"]
-        and not res["tools"]
-        and raw["content"] == [],
+        and not res["tools"],
         "Output or usage mismatch",
     )
+    # A partial simulator reply never reached the solver. Preserve the raw
+    # fragment for inspection. This is neither a delivery nor a task grade.
+    if count > 0 and not res["text"] and raw["content"] == [dict(type="thinking", thinking="")]:
+        # Some refused responses charge output tokens but have only an
+        # empty provider marker. Retain the bill, with no delivered turn.
+        return SIMULATOR_REFUSAL
+    if count > 0:
+        require(
+            isinstance(res["text"], str)
+            and res["text"].strip()
+            and raw["content"] == [dict(type="text", text=res["text"])],
+            "Unverified refusal fragment",
+        )
+        return SIMULATOR_FRAGMENT
+    require(count == 0 and not res["text"] and raw["content"] == [], "Unexpected refusal content")
     return SIMULATOR_REFUSAL
 
 
@@ -433,7 +449,7 @@ def reviewed(folder, frozen):
         return incident(folder, reviewed_timeout=True)
     return incident(
         folder,
-        reviewed_simulator_refusal=label == SIMULATOR_REFUSAL,
+        reviewed_simulator_refusal=label in (SIMULATOR_REFUSAL, SIMULATOR_FRAGMENT),
         reviewed_partial=label == PARTIAL_OUTPUT,
         reviewed_empty=label == EMPTY_CLAUDE,
     )

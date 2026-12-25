@@ -68,6 +68,36 @@ class SimulatorStopTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_simulator_refusal(tx)
 
+    def test_refused_fragment_is_retained_and_undelivered(self):
+        from ops.incidents import SIMULATOR_FRAGMENT
+
+        tx = self.history()
+        x = tx[2]["payload"]
+        x["text"] = "Please change the"
+        x["raw"]["content"] = [dict(type="text", text=x["text"])]
+        x["raw"]["usage"]["output_tokens"] = x["usage"]["output"] = 4
+        self.assertEqual(verify_simulator_refusal(tx), SIMULATOR_FRAGMENT)
+        for replacement in [[], [dict(type="text", text="other")], x["raw"]["content"] * 2]:
+            bad = deepcopy(tx)
+            bad[2]["payload"]["raw"]["content"] = replacement
+            with self.assertRaises(ValueError):
+                verify_simulator_refusal(bad)
+        with self.assertRaises(ValueError):
+            verify_simulator_refusal(tx + [dict(kind="delivery")])
+        x["tools"] = [dict(name="lookup")]
+        with self.assertRaises(ValueError):
+            verify_simulator_refusal(tx)
+
+    def test_refusal_marker_preserves_nonzero_usage(self):
+        tx = self.history()
+        x = tx[2]["payload"]
+        x["raw"]["content"] = [dict(type="thinking", thinking="")]
+        x["raw"]["usage"]["output_tokens"] = x["usage"]["output"] = 20
+        self.assertEqual(verify_simulator_refusal(tx), SIMULATOR_REFUSAL)
+        x["raw"]["content"][0]["thinking"] = "other"
+        with self.assertRaises(ValueError):
+            verify_simulator_refusal(tx)
+
     def test_requires_operator_review_and_excludes_original(self):
         rows = [by_id("bank.haiku." + arm + ".035.2") for arm in ["cap10-silent", "base"]]
         run = rows[0]["run"]
