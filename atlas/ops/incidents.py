@@ -16,6 +16,7 @@ from ops.packets import check_job
 from ops.workspace_stop import (
     EARLY_DISPATCH_END,
     SEAL_INTERRUPTED,
+    SEAL_LIMIT,
     UNFINISHED_COMMAND,
     verify_seal_stop,
     verify_workspace_stop,
@@ -476,7 +477,7 @@ def reviewed(folder, frozen):
     label = frozen.get("classification")
     if label == UNKNOWN_BLOCKER:
         return incident(folder, reviewed_clarification=True)
-    if label == SEAL_INTERRUPTED:
+    if label in (SEAL_INTERRUPTED, SEAL_LIMIT):
         return incident(folder, reviewed_seal=True)
     if label == COMMUNICATOR_FRAGMENT:
         return incident(folder, reviewed_editor_refusal=True)

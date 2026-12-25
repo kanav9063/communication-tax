@@ -96,7 +96,7 @@ class WorkspaceTests(TestCase):
 
 class SealTests(TestCase):
     def test_interrupted_seal_is_separate_from_command(self):
-        from ops.workspace_stop import SEAL_INTERRUPTED, verify_seal_stop
+        from ops.workspace_stop import SEAL_INTERRUPTED, SEAL_LIMIT, verify_seal_stop
 
         tx = recorded()
         for i in (2, 3):
@@ -109,6 +109,16 @@ class SealTests(TestCase):
             ),
         )
         self.assertEqual(verify_seal_stop(tx, ROW), SEAL_INTERRUPTED)
+        overflow = deepcopy(tx)
+        overflow[-1]["payload"]["message"] = "Command output exceeded recording limit"
+        self.assertEqual(verify_seal_stop(overflow, ROW), SEAL_LIMIT)
+        overflow[-1]["payload"]["phase"] = "solver"
+        with self.assertRaises(ValueError):
+            verify_seal_stop(overflow, ROW)
+        unknown = deepcopy(tx)
+        unknown[-1]["payload"]["message"] = "Command output exceeded recording limit?"
+        with self.assertRaises(ValueError):
+            verify_seal_stop(unknown, ROW)
         with self.assertRaises(ValueError):
             verify_workspace_stop(tx, ROW)
         for i, k, v in [
