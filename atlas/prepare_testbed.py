@@ -12,7 +12,7 @@ import re
 from dataclasses import asdict, replace
 from pathlib import Path
 
-from align_verified import command
+from align_verified import MODE_ONLY, SPHINX_PATCHES, command
 from comtax.checkout import Box, Config
 from comtax.ledger import digest
 from comtax.plan import require
@@ -25,7 +25,15 @@ VERSION = "solver-python-v1"
 
 def verify_source(cfg, record):
     cfg.check()
-    align = record["version"] == "setuptools-alignment-v1"
+    align = (
+        record["version"] == "setuptools-alignment-v1"
+        or (
+            record["version"] == "sphinx-setup-alignment-v1"
+            and record["task"] in SPHINX_PATCHES
+            and record.get("reporting") == {"PYTEST_ADDOPTS": "-rA"}
+        )
+        or (record["version"] == "mode-alignment-v1" and record["task"] in MODE_ONLY)
+    )
     require(
         (align or (record["version"] == "ownership-v1" and record["setting"] == "verified"))
         and cfg.workdir == "/testbed"
