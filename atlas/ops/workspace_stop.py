@@ -82,6 +82,12 @@ def verify_workspace_stop(events, row, *, early=False):
 
 SEAL_INTERRUPTED = "offline-patch-seal-interrupted/1"
 SEAL_LIMIT = "offline-patch-recording-limit/1"
+SEAL_FAILED = "offline-patch-seal-nonzero/1"
+SEAL_ERRORS = {
+    "Workspace command did not finish": SEAL_INTERRUPTED,
+    "Command output exceeded recording limit": SEAL_LIMIT,
+    "Checkout setup or sealing command failed": SEAL_FAILED,
+}
 
 
 def verify_seal_stop(events, row):
@@ -101,7 +107,8 @@ def verify_seal_stop(events, row):
         "Missing submission chain",
     )
     req, res, batch, call, diag, stop = [e["payload"] for e in events[-6:]]
-    limit = stop.get("message") == "Command output exceeded recording limit"
+    message = stop.get("message")
+    require(isinstance(message, str) and message in SEAL_ERRORS, "Unexpected seal error")
     require(
         req["role"] == res["role"] == batch["actor"] == call["actor"] == "solver"
         and req["call"] == res["call"]
@@ -121,12 +128,10 @@ def verify_seal_stop(events, row):
         == dict(
             phase="environment",
             code="Incomplete",
-            message="Command output exceeded recording limit"
-            if limit
-            else "Workspace command did not finish",
+            message=message,
             retryable=False,
             tool_id=call["tool_id"],
         ),
         "Other end to submission",
     )
-    return SEAL_LIMIT if limit else SEAL_INTERRUPTED
+    return SEAL_ERRORS[message]

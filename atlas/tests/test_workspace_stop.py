@@ -115,6 +115,12 @@ class SealTests(TestCase):
         overflow[-1]["payload"]["phase"] = "solver"
         with self.assertRaises(ValueError):
             verify_seal_stop(overflow, ROW)
+        nonzero = deepcopy(tx)
+        nonzero[-1]["payload"]["message"] = "Checkout setup or sealing command failed"
+        self.assertEqual(verify_seal_stop(nonzero, ROW), "offline-patch-seal-nonzero/1")
+        nonzero[-2]["payload"]["source"] = "checkout_change"
+        with self.assertRaises(ValueError):
+            verify_seal_stop(nonzero, ROW)
         unknown = deepcopy(tx)
         unknown[-1]["payload"]["message"] = "Command output exceeded recording limit?"
         with self.assertRaises(ValueError):
